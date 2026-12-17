@@ -1,6 +1,8 @@
 package com.companybot.web;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -102,6 +104,42 @@ class PaginasPublicasIntegrationTest {
         mockMvc.perform(get("/rs/apoio/semana-3-docker-multi-stage.html"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("docker compose up --build")));
+    }
+
+    @Test
+    void segmentoJavaListaAsSemanasDaTrilha() throws Exception {
+        mockMvc.perform(get("/aulas").param("categoria", "Java"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Spring AI")))
+                .andExpect(content().string(containsString("custos de IA")))
+                .andExpect(content().string(not(containsString("JavaScript: async/await"))));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "java-redes-logs-diagnostico-docker",
+            "java-spring-ai-prompt-estruturado",
+            "java-rag-embeddings-busca-semantica",
+            "java-resiliencia-timeout-retry-fallback",
+            "java-observabilidade-custos-entrega-final"
+    })
+    void aulasDasSemanas4a8Renderizam(String slug) throws Exception {
+        mockMvc.perform(get("/aulas/" + slug))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/rs/apoio/")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "semana-4-redes-logs-diagnostico",
+            "semana-5-spring-ai-prompts",
+            "semana-6-rag-embeddings",
+            "semana-7-resiliencia-retry-fallback",
+            "semana-8-observabilidade-final"
+    })
+    void materialInterativoDasSemanas4a8EstaDisponivel(String arquivo) throws Exception {
+        mockMvc.perform(get("/rs/apoio/" + arquivo + ".html"))
+                .andExpect(status().isOk());
     }
 
     @Test

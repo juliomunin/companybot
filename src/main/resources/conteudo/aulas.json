@@ -674,6 +674,10 @@
             "url": "/rs/apoio/semana-3-docker-multi-stage.html"
           },
           {
+            "titulo": "Continuação: semana 4 — redes, logs e diagnóstico",
+            "url": "/aulas/java-redes-logs-diagnostico-docker"
+          },
+          {
             "titulo": "Voltar à semana 2: PostgreSQL, Flyway e testes",
             "url": "/aulas/java-postgresql-flyway-testes"
           },
@@ -684,6 +688,502 @@
           {
             "titulo": "Documentação oficial: Docker Compose",
             "url": "https://docs.docker.com/compose/"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "java-redes-logs-diagnostico-docker",
+    "titulo": "Java: redes, logs e diagnóstico no Docker",
+    "resumo": "Semana 4 da trilha Java: perfil docker no Spring Boot, Actuator para saúde e métricas, inspeção da rede bridge, leitura de logs e comandos para depurar containers.",
+    "categoria": "Java",
+    "nivel": "Intermediário",
+    "icone": "fa-terminal",
+    "duracaoMinutos": 45,
+    "data": "2026-12-17",
+    "destaque": false,
+    "tags": ["java", "spring boot", "docker", "actuator", "logs", "diagnostico"],
+    "secoes": [
+      {
+        "titulo": "Um perfil só para o container",
+        "texto": "O application-docker.yml concentra o que só faz sentido dentro do container: datasource apontando para o host interno postgres, exposição controlada do Actuator e níveis de log. Ele é ativado pela variável SPRING_PROFILES_ACTIVE=docker definida no docker-compose.yml, sem sujar a configuração de produção.",
+        "topicos": [
+          "SPRING_PROFILES_ACTIVE=docker no compose ativa o perfil",
+          "DB_URL usa postgres:5432 (nome do serviço como host)",
+          "exposure.include: health,info,metrics em vez de expor tudo"
+        ],
+        "codigo": "spring:\n  datasource:\n    url: ${DB_URL:jdbc:postgresql://postgres:5432/notas_db}\n    username: ${DB_USER:postgres}\n    password: ${DB_PASSWORD:postgres}\n\nmanagement:\n  endpoints:\n    web:\n      exposure:\n        include: health,info,metrics\n  endpoint:\n    health:\n      show-details: when_authorized\n\nlogging:\n  level:\n    root: INFO\n    org.flywaydb: INFO\n    com.exemplo.notas: DEBUG",
+        "linguagem": "yaml"
+      },
+      {
+        "titulo": "Actuator: saúde da aplicação",
+        "texto": "O spring-boot-starter-actuator expõe endpoints prontos para monitorar a JVM, o pool HikariCP e o banco. O /actuator/health é o que um healthcheck de container ou balanceador consulta; com show-details: when_authorized, detalhes internos ficam protegidos. É o mesmo starter que a API deste site usa.",
+        "topicos": [
+          "health agrega JVM, disco, banco e pool de conexões",
+          "metrics expõe séries para Prometheus e dashboards",
+          "show-details: when_authorized evita vazar detalhes"
+        ],
+        "codigo": "<dependency>\n    <groupId>org.springframework.boot</groupId>\n    <artifactId>spring-boot-starter-actuator</artifactId>\n</dependency>",
+        "linguagem": "xml"
+      },
+      {
+        "titulo": "Comandos de diagnóstico",
+        "texto": "Logs, status, variáveis de ambiente e rede são as quatro perguntas do dia a dia. O roteiro cobre cada uma: ver os serviços, acompanhar a API, entrar no container, inspecionar a rede bridge e observar CPU e RAM em tempo real.",
+        "topicos": [
+          "docker compose ps e docker compose logs -f --tail=100 api",
+          "docker exec -it notas-api sh e env | grep DB_",
+          "docker network inspect notas-network mostra os IPs internos",
+          "docker stats acompanha CPU e memória dos containers"
+        ],
+        "codigo": "# 1. Ver status e healthcheck de todos os serviços\ndocker compose ps\n\n# 2. Acompanhar logs em tempo real (últimas 100 linhas)\ndocker compose logs -f --tail=100 api\n\n# 3. Entrar no container para testar rede ou checar variáveis\ndocker exec -it notas-api sh\nenv | grep DB_\n\n# 4. Inspecionar a rede bridge e os IPs internos\ndocker network inspect notas-network\n\n# 5. Monitorar consumo de CPU e memória ao vivo\ndocker stats notas-api notas-postgres",
+        "linguagem": "bash"
+      },
+      {
+        "titulo": "Makefile: atalhos do time",
+        "texto": "Em vez de decorar flags longas do Compose, o time ganha comandos curtos e documentados. up, down, logs e health cobrem o ciclo básico e servem de contrato para quem entra no projeto.",
+        "topicos": [
+          ".PHONY evita conflito com arquivos de mesmo nome",
+          "up usa -d --build para subir em segundo plano",
+          "health consulta o Actuator com curl"
+        ],
+        "codigo": ".PHONY: up down logs health\n\nup:\n\tdocker compose up -d --build\n\ndown:\n\tdocker compose down\n\nlogs:\n\tdocker compose logs -f api\n\nhealth:\n\tcurl -s http://localhost:8080/actuator/health | cat",
+        "linguagem": "bash"
+      },
+      {
+        "titulo": "Pegadinha: volume antigo vs. senha nova",
+        "texto": "Trocar POSTGRES_PASSWORD no .env não muda a senha de um banco já inicializado: o volume pgdata mantém o usuário e a senha criados na primeira subida. Para aplicar de verdade é preciso remover o volume (docker compose down -v), o que apaga os dados.",
+        "topicos": [
+          "o entrypoint do postgres só cria usuário e senha no volume vazio",
+          "down -v apaga o volume e força nova inicialização",
+          "em produção, prefira ALTER USER a recriar o banco"
+        ],
+        "codigo": "docker compose down -v   # apaga o volume pgdata\ndocker compose up --build # recria o banco com a senha nova",
+        "linguagem": "bash"
+      },
+      {
+        "titulo": "Simulador e fixação",
+        "texto": "O material interativo traz visão geral, código guiado (application-docker.yml, pom com Actuator, comandos-diagnostico.sh e Makefile), um simulador de diagnóstico de containers e checklist com quiz salvos no navegador.",
+        "topicos": [
+          "acompanhe os logs simulados e identifique o healthcheck",
+          "teste o comando docker stats e o network inspect",
+          "responda ao quiz sobre Actuator, volume e exec",
+          "marque o checklist de configuração e diagnóstico"
+        ],
+        "codigo": "",
+        "linguagem": "",
+        "links": [
+          {
+            "titulo": "Semana 4",
+            "url": "/rs/apoio/semana-4-redes-logs-diagnostico.html"
+          },
+          {
+            "titulo": "Voltar à semana 3: Dockerfile multi-stage e Compose",
+            "url": "/aulas/java-docker-multi-stage-compose"
+          },
+          {
+            "titulo": "Documentação oficial: Spring Boot Actuator",
+            "url": "https://docs.spring.io/spring-boot/reference/actuator/index.html"
+          },
+          {
+            "titulo": "Documentação oficial: Docker Compose CLI",
+            "url": "https://docs.docker.com/compose/reference/"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "java-spring-ai-prompt-estruturado",
+    "titulo": "Java: Spring AI, prompts e saída estruturada",
+    "resumo": "Semana 5 da trilha Java: ChatClient encapsulado em service, resposta tipada com record e .entity(), endpoint de resumo, temperatura baixa e credenciais via ambiente.",
+    "categoria": "Java",
+    "nivel": "Intermediário",
+    "icone": "fa-magic",
+    "duracaoMinutos": 50,
+    "data": "2026-12-17",
+    "destaque": false,
+    "tags": ["java", "spring boot", "spring ai", "llm", "prompt"],
+    "secoes": [
+      {
+        "titulo": "Saída estruturada: o record é o contrato",
+        "texto": "Em vez de pedir texto livre ao modelo e tentar extrair dados com regex, declaramos um record Java 21 com o formato exato da resposta. O Spring AI inspeciona os campos e tipos e gera automaticamente um JSON Schema enviado ao LLM, que devolve algo já desserializável em ResumoNotaResponse.",
+        "topicos": [
+          "record com resumo, tags e categoria",
+          "o schema é derivado dos tipos Java, não escrito à mão",
+          "o restante do backend consome o objeto sem parsing manual"
+        ],
+        "codigo": "package com.exemplo.notas.dto;\n\nimport java.util.List;\n\npublic record ResumoNotaResponse(\n    String resumo,\n    List<String> tags,\n    String categoria\n) {}",
+        "linguagem": "java"
+      },
+      {
+        "titulo": "ChatClient encapsulado no service",
+        "texto": "NotaIaService isola prompt de sistema, prompt de usuário e conversão da resposta. Separar a chamada ao LLM em um serviço dedicado facilita testes unitários, troca de provedor e a adição de retry/fallback na semana 7.",
+        "topicos": [
+          "ChatClient.Builder é injetado pelo Spring AI",
+          ".entity(ResumoNotaResponse.class) faz a conversão tipada",
+          "prompts ficam em um único ponto do código"
+        ],
+        "codigo": "@Service\npublic class NotaIaService {\n\n    private final ChatClient chatClient;\n\n    public NotaIaService(ChatClient.Builder builder) {\n        this.chatClient = builder.build();\n    }\n\n    public ResumoNotaResponse resumir(String titulo, String conteudo) {\n        return chatClient.prompt()\n            .system(\"Você resume notas técnicas em português, de forma objetiva.\")\n            .user(\"Título: %s\\nConteúdo: %s\".formatted(titulo, conteudo))\n            .call()\n            .entity(ResumoNotaResponse.class);\n    }\n}",
+        "linguagem": "java"
+      },
+      {
+        "titulo": "Endpoint dedicado para resumo",
+        "texto": "O controller expõe POST /api/notas/{id}/resumir reutilizando a busca existente no NotaService e devolvendo o JSON estruturado gerado pelo modelo. A camada HTTP não sabe qual provedor de IA está por trás.",
+        "topicos": [
+          "@PathVariable UUID id reaproveita NotaService.buscarPorId",
+          "o retorno já é o record populado pelo LLM",
+          "erros seguem o mesmo ProblemDetail da API"
+        ],
+        "codigo": "@RestController\n@RequestMapping(\"/api/notas\")\npublic class NotaIaController {\n\n    private final NotaService notaService;\n    private final NotaIaService notaIaService;\n\n    public NotaIaController(NotaService notaService, NotaIaService notaIaService) {\n        this.notaService = notaService;\n        this.notaIaService = notaIaService;\n    }\n\n    @PostMapping(\"/{id}/resumir\")\n    public ResumoNotaResponse resumir(@PathVariable UUID id) {\n        var nota = notaService.buscarPorId(id);\n        return notaIaService.resumir(nota.titulo(), nota.conteudo());\n    }\n}",
+        "linguagem": "java"
+      },
+      {
+        "titulo": "Credenciais e temperatura",
+        "texto": "A API key nunca vai para o código: application-ai.yml lê ${AI_API_KEY} do ambiente. Temperatura baixa (0.2) reduz a variação das respostas em tarefas de resumo e classificação, onde consistência vale mais que criatividade.",
+        "topicos": [
+          "AI_API_KEY vem do .env ou do Docker Compose",
+          "temperature: 0.2 para respostas determinísticas",
+          "AI_MODEL permite trocar o modelo sem recompilar"
+        ],
+        "codigo": "spring:\n  ai:\n    openai:\n      api-key: ${AI_API_KEY}\n      chat:\n        options:\n          model: ${AI_MODEL:gpt-4o-mini}\n          temperature: 0.2",
+        "linguagem": "yaml"
+      },
+      {
+        "titulo": "BOM e starter do Spring AI",
+        "texto": "O BOM do Spring AI alinha as versões de todos os módulos (OpenAI, Gemini, Ollama, Vector Stores). Com ele, basta declarar o starter do provedor sem repetir versão em cada dependência.",
+        "topicos": [
+          "spring-ai-bom importado em dependencyManagement",
+          "spring-ai-starter-model-openai traz o ChatClient",
+          "trocar de provedor é trocar o starter"
+        ],
+        "codigo": "<dependencyManagement>\n    <dependencies>\n        <dependency>\n            <groupId>org.springframework.ai</groupId>\n            <artifactId>spring-ai-bom</artifactId>\n            <version>1.0.0</version>\n            <type>pom</type>\n            <scope>import</scope>\n        </dependency>\n    </dependencies>\n</dependencyManagement>\n\n<dependencies>\n    <dependency>\n        <groupId>org.springframework.ai</groupId>\n        <artifactId>spring-ai-starter-model-openai</artifactId>\n    </dependency>\n</dependencies>",
+        "linguagem": "xml"
+      },
+      {
+        "titulo": "Simulador e fixação",
+        "texto": "O material interativo traz visão geral, código guiado (record, service, controller, application-ai.yml e pom), um simulador do fluxo prompt → JSON Schema → resposta estruturada e checklist com quiz salvos no navegador.",
+        "topicos": [
+          "acompanhe a resposta do modelo virando um record",
+          "teste a temperatura baixa no simulador",
+          "responda ao quiz sobre .entity(), temperature e API key",
+          "marque o checklist de implementação"
+        ],
+        "codigo": "",
+        "linguagem": "",
+        "links": [
+          {
+            "titulo": "Semana 5",
+            "url": "/rs/apoio/semana-5-spring-ai-prompts.html"
+          },
+          {
+            "titulo": "Voltar à semana 4: redes, logs e diagnóstico",
+            "url": "/aulas/java-redes-logs-diagnostico-docker"
+          },
+          {
+            "titulo": "Documentação oficial: Spring AI",
+            "url": "https://docs.spring.io/spring-ai/reference/"
+          },
+          {
+            "titulo": "Documentação oficial: Spring AI ChatClient",
+            "url": "https://docs.spring.io/spring-ai/reference/api/chatclient.html"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "java-rag-embeddings-busca-semantica",
+    "titulo": "Java: RAG, embeddings e busca semântica",
+    "resumo": "Semana 6 da trilha Java: indexar notas como embeddings no pgvector, recuperar os trechos mais relevantes com topK e responder com contexto, usando HNSW e distância de cosseno.",
+    "categoria": "Java",
+    "nivel": "Avançado",
+    "icone": "fa-search",
+    "duracaoMinutos": 55,
+    "data": "2026-12-17",
+    "destaque": false,
+    "tags": ["java", "spring ai", "rag", "embeddings", "pgvector"],
+    "secoes": [
+      {
+        "titulo": "O que é RAG",
+        "texto": "Retrieval-Augmented Generation busca os trechos relevantes da sua base antes de chamar o LLM e injeta esse contexto no prompt. Assim a resposta se apoia em dados reais das notas, reduz alucinação e não exige re-treinar o modelo a cada nota nova.",
+        "topicos": [
+          "recuperar primeiro, gerar depois",
+          "o contexto vem do banco vetorial, não do modelo",
+          "notas novas entram por indexação, sem re-treino"
+        ],
+        "codigo": "Pergunta → embedding → busca vetorial (topK) → contexto no prompt → LLM → resposta",
+        "linguagem": ""
+      },
+      {
+        "titulo": "Ingestão: indexarNota()",
+        "texto": "indexarNota() transforma o texto da nota em um Document com metadados (notaId e titulo) e salva no VectorStore. O modelo de embedding converte o texto em vetor; os metadados permitem rastrear de qual nota veio cada trecho.",
+        "topicos": [
+          "Document(texto, metadados) é a unidade indexada",
+          "notaId e titulo viajam junto do vetor",
+          "o VectorStore cuida do embedding e da gravação"
+        ],
+        "codigo": "public void indexarNota(Nota nota) {\n    var documento = new Document(\n        nota.conteudo(),\n        Map.of(\"notaId\", nota.id().toString(), \"titulo\", nota.titulo()));\n    vectorStore.add(List.of(documento));\n}",
+        "linguagem": "java"
+      },
+      {
+        "titulo": "Consulta: perguntar()",
+        "texto": "perguntar() recupera os 2 trechos mais relevantes (topK=2) e injeta no prompt do LLM. Quando a busca não encontra nada, o prompt instrui o modelo a admitir que não sabe em vez de inventar.",
+        "topicos": [
+          "SearchRequest com query e topK(2)",
+          "o contexto entra no prompt separado por marcadores",
+          "instrução explícita para recusar quando o contexto estiver vazio"
+        ],
+        "codigo": "public String perguntar(String pergunta) {\n    var busca = SearchRequest.builder()\n        .query(pergunta)\n        .topK(2)\n        .build();\n\n    var trechos = vectorStore.similaritySearch(busca);\n    String contexto = trechos.stream()\n        .map(Document::getText)\n        .collect(Collectors.joining(\"\\n---\\n\"));\n\n    return chatClient.prompt()\n        .system(\"Responda apenas com base no contexto. \"\n              + \"Se não houver resposta, diga que não sabe.\")\n        .user(\"Contexto:\\n\" + contexto + \"\\n\\nPergunta: \" + pergunta)\n        .call()\n        .content();\n}",
+        "linguagem": "java"
+      },
+      {
+        "titulo": "PostgreSQL vetorial: pgvector e HNSW",
+        "texto": "A imagem pgvector/pgvector:pg16 no Compose adiciona o tipo vector ao PostgreSQL que já usamos. A migration V3 habilita a extensão, cria a tabela vector_store e um índice HNSW para buscas por similaridade rápidas.",
+        "topicos": [
+          "CREATE EXTENSION IF NOT EXISTS vector",
+          "coluna embedding vector(1536) acompanha o modelo",
+          "índice HNSW com vector_cosine_ops para texto"
+        ],
+        "codigo": "-- V3__enable_pgvector.sql\nCREATE EXTENSION IF NOT EXISTS vector;\n\nCREATE TABLE IF NOT EXISTS vector_store (\n    id UUID PRIMARY KEY,\n    content TEXT,\n    metadata JSON,\n    embedding vector(1536)\n);\n\nCREATE INDEX IF NOT EXISTS vector_store_hnsw_idx\n    ON vector_store USING hnsw (embedding vector_cosine_ops);",
+        "linguagem": "sql"
+      },
+      {
+        "titulo": "Configuração e dependências",
+        "texto": "application-rag.yml define HNSW, distância de cosseno e dimensões (1536), com initialize-schema: false porque o schema é versionado pelo Flyway. O starter do pgvector integra o VectorStore ao JdbcTemplate do Spring Boot.",
+        "topicos": [
+          "distance-type: COSINE_DISTANCE é o padrão para embeddings de texto",
+          "initialize-schema: false evita conflito com o Flyway",
+          "spring-ai-starter-vector-store-pgvector no pom"
+        ],
+        "codigo": "spring:\n  ai:\n    vectorstore:\n      pgvector:\n        index-type: HNSW\n        distance-type: COSINE_DISTANCE\n        dimensions: 1536\n        initialize-schema: false",
+        "linguagem": "yaml"
+      },
+      {
+        "titulo": "Simulador e fixação",
+        "texto": "O material interativo traz visão geral, código guiado (service, controller, V3 e configuração), um simulador do fluxo de indexação e consulta com topK, e checklist com quiz salvos no navegador.",
+        "topicos": [
+          "indexe uma nota e veja o vetor salvo",
+          "faça a mesma pergunta variando o topK",
+          "responda ao quiz sobre embeddings, RAG e pgvector",
+          "marque o checklist de implementação"
+        ],
+        "codigo": "",
+        "linguagem": "",
+        "links": [
+          {
+            "titulo": "Semana 6",
+            "url": "/rs/apoio/semana-6-rag-embeddings.html"
+          },
+          {
+            "titulo": "Voltar à semana 5: Spring AI e saída estruturada",
+            "url": "/aulas/java-spring-ai-prompt-estruturado"
+          },
+          {
+            "titulo": "Documentação oficial: pgvector",
+            "url": "https://github.com/pgvector/pgvector"
+          },
+          {
+            "titulo": "Documentação oficial: Spring AI Vector Stores",
+            "url": "https://docs.spring.io/spring-ai/reference/api/vectordbs.html"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "java-resiliencia-timeout-retry-fallback",
+    "titulo": "Java: resiliência com timeout, retry e fallback",
+    "resumo": "Semana 7 da trilha Java: absorver falhas transitórias do provedor de IA com @Retry do Resilience4j, configurar tentativas e espera, e degradar com elegância usando fallback.",
+    "categoria": "Java",
+    "nivel": "Avançado",
+    "icone": "fa-shield",
+    "duracaoMinutos": 50,
+    "data": "2026-12-17",
+    "destaque": false,
+    "tags": ["java", "resilience4j", "retry", "fallback", "timeout"],
+    "secoes": [
+      {
+        "titulo": "Por que resiliência em chamadas de IA",
+        "texto": "Provedores de LLM falham de formas transitórias: 429 por limite de uso, 503 por indisponibilidade e timeout por latência alta. Sem timeout, uma requisição pode ficar pendurada segurando threads; sem retry, uma falha momentânea derruba a operação; sem fallback, o usuário recebe um erro onde poderia receber uma resposta degradada.",
+        "topicos": [
+          "timeout limita o tempo de espera de conexão e leitura",
+          "retry cobre falhas transitórias (429, 503, timeout)",
+          "fallback garante resposta segura quando tudo falha"
+        ],
+        "codigo": "# limites do cliente HTTP\nconnect-timeout: 2s\nread-timeout: 10s\n\n# e a política de retry no serviço\n@Retry(name = \"llmResumo\", fallbackMethod = \"fallbackResumo\")",
+        "linguagem": "yaml"
+      },
+      {
+        "titulo": "@Retry e fallback no serviço",
+        "texto": "A anotação @Retry tenta novamente falhas transitórias conforme a configuração llmResumo. Se todas as tentativas falharem, o método fallbackResumo() assume e devolve uma resposta segura em vez de propagar a exceção.",
+        "topicos": [
+          "fallback recebe os mesmos parâmetros + a exceção no final",
+          "mesmo tipo de retorno do método original",
+          "o fallback precisa ser público e estar na mesma classe"
+        ],
+        "codigo": "@Service\npublic class NotaIaResilienteService {\n\n    private static final Logger log =\n        LoggerFactory.getLogger(NotaIaResilienteService.class);\n\n    @Retry(name = \"llmResumo\", fallbackMethod = \"fallbackResumo\")\n    public ResumoNotaResponse resumirComIa(String titulo, String conteudo) {\n        return chatClient.prompt()\n            .user(\"Resuma: \" + titulo + \"\\n\" + conteudo)\n            .call()\n            .entity(ResumoNotaResponse.class);\n    }\n\n    public ResumoNotaResponse fallbackResumo(String titulo,\n            String conteudo, Exception excecao) {\n        log.warn(\"IA indisponível, acionando fallback: {}\", excecao.getMessage());\n        return new ResumoNotaResponse(\n            \"Resumo indisponível no momento. Tente novamente em instantes.\",\n            List.of(\"fallback\"),\n            \"degradado\");\n    }\n}",
+        "linguagem": "java"
+      },
+      {
+        "titulo": "Configuração da política llmResumo",
+        "texto": "A instância llmResumo define até 3 tentativas com 1 segundo de espera entre elas. Valores muito altos aumentam a latência percebida; muito baixos não absorvem a instabilidade típica do provedor.",
+        "topicos": [
+          "max-attempts: 3 (a primeira tentativa conta)",
+          "wait-duration: 1s entre tentativas",
+          "configuração nomeada é reutilizável por outros métodos"
+        ],
+        "codigo": "resilience4j:\n  retry:\n    instances:\n      llmResumo:\n        max-attempts: 3\n        wait-duration: 1s",
+        "linguagem": "yaml"
+      },
+      {
+        "titulo": "Resilience4j no Spring Boot",
+        "texto": "O resilience4j-spring-boot3 habilita as anotações @Retry, @CircuitBreaker e @TimeLimiter integradas ao Spring AOP. A partir daí a política vive na configuração, não no código.",
+        "topicos": [
+          "resilience4j-spring-boot3 no pom",
+          "anotações funcionam via proxy AOP",
+          "configuração externa ajustável por ambiente"
+        ],
+        "codigo": "<dependency>\n    <groupId>io.github.resilience4j</groupId>\n    <artifactId>resilience4j-spring-boot3</artifactId>\n</dependency>",
+        "linguagem": "xml"
+      },
+      {
+        "titulo": "Fallback útil e observável",
+        "texto": "O fallback não é só um catch: ele retorna categoria degradado e tag fallback para que o cliente saiba que a resposta não veio do modelo, e para que logs e métricas (semana 8) consigam contar quantas vezes isso aconteceu.",
+        "topicos": [
+          "marque a resposta como degradada",
+          "registre log.warn com a causa",
+          "a semana 8 mede esse caminho com Counter"
+        ],
+        "codigo": "return new ResumoNotaResponse(\n    \"Resumo indisponível no momento.\",\n    List.of(\"fallback\"),\n    \"degradado\");",
+        "linguagem": "java"
+      },
+      {
+        "titulo": "Simulador e fixação",
+        "texto": "O material interativo traz visão geral, código guiado (service resiliente, configuração e pom), um simulador que derruba o provedor e mostra as tentativas até o fallback, e checklist com quiz salvos no navegador.",
+        "topicos": [
+          "simule 429 nas duas primeiras tentativas e sucesso na terceira",
+          "derrube o provedor até ver o fallback degradado",
+          "responda ao quiz sobre timeout, assinatura e cenários",
+          "marque o checklist de configuração"
+        ],
+        "codigo": "",
+        "linguagem": "",
+        "links": [
+          {
+            "titulo": "Semana 7",
+            "url": "/rs/apoio/semana-7-resiliencia-retry-fallback.html"
+          },
+          {
+            "titulo": "Voltar à semana 6: RAG e busca semântica",
+            "url": "/aulas/java-rag-embeddings-busca-semantica"
+          },
+          {
+            "titulo": "Documentação oficial: Resilience4j Retry",
+            "url": "https://resilience4j.readme.io/docs/retry"
+          },
+          {
+            "titulo": "Documentação oficial: Spring Retry",
+            "url": "https://docs.spring.io/spring-batch/reference/retry.html"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "java-observabilidade-custos-entrega-final",
+    "titulo": "Java: observabilidade, custos de IA e entrega final",
+    "resumo": "Semana 8 da trilha Java: métricas de latência e fallback com Micrometer, exposição no Prometheus, custo por tokens e Top-K no RAG, e a checklist de entrega final do projeto.",
+    "categoria": "Java",
+    "nivel": "Avançado",
+    "icone": "fa-line-chart",
+    "duracaoMinutos": 55,
+    "data": "2026-12-17",
+    "destaque": false,
+    "tags": ["java", "micrometer", "prometheus", "observabilidade", "custos de ia"],
+    "secoes": [
+      {
+        "titulo": "Micrometer: Timer e Counter",
+        "texto": "IaObservabilidadeService usa Timer para medir quanto tempo as chamadas ao LLM levam e Counter para contar quantas vezes o fallback foi acionado. Instrumentar no service mantém a métrica perto da decisão que ela mede.",
+        "topicos": [
+          "Timer.builder(...).publishPercentiles(0.5, 0.95)",
+          "Counter incrementado a cada fallback",
+          "record(Supplier) mede sem vazar try/catch para o chamador"
+        ],
+        "codigo": "@Service\npublic class IaObservabilidadeService {\n\n    private final Timer latenciaIa;\n    private final Counter fallbackIa;\n\n    public IaObservabilidadeService(MeterRegistry registry) {\n        this.latenciaIa = Timer.builder(\"notas.ia.latencia\")\n            .description(\"Latência das chamadas ao LLM\")\n            .publishPercentiles(0.5, 0.95)\n            .register(registry);\n        this.fallbackIa = Counter.builder(\"notas.ia.fallback.total\")\n            .description(\"Vezes em que o fallback foi acionado\")\n            .register(registry);\n    }\n\n    public <T> T medir(Supplier<T> chamada) {\n        return latenciaIa.record(chamada);\n    }\n\n    public void registrarFallback() {\n        fallbackIa.increment();\n    }\n}",
+        "linguagem": "java"
+      },
+      {
+        "titulo": "Métricas para Prometheus",
+        "texto": "application-observability.yml expõe /actuator/prometheus com tags comuns da aplicação (nome e ambiente). Isso permite dashboards e alertas sem alterar o código a cada ambiente.",
+        "topicos": [
+          "exposure.include inclui prometheus",
+          "tags application e ambiente em todas as séries",
+          "APP_ENV diferencia dev, homologação e produção"
+        ],
+        "codigo": "management:\n  endpoints:\n    web:\n      exposure:\n        include: health,info,metrics,prometheus\n  metrics:\n    tags:\n      application: notas-inteligentes-api\n      ambiente: ${APP_ENV:docker}",
+        "linguagem": "yaml"
+      },
+      {
+        "titulo": "Custos de IA: tokens e Top-K",
+        "texto": "Cada chamada paga por tokens de entrada e saída. No RAG, aumentar o topK envia mais contexto ao modelo: pode melhorar a resposta, mas encarece cada pergunta. Acompanhar tokens, latência e taxa de fallback permite equilibrar qualidade e custo.",
+        "topicos": [
+          "custo ≈ tokens de prompt + tokens de resposta",
+          "topK maior = mais contexto = mais tokens",
+          "métricas de latência e fallback ajudam a comparar configurações"
+        ],
+        "codigo": "# exemplo de séries para acompanhar\nnotas_ia_latencia_seconds{quantile=\"0.95\"}\nnotas_ia_fallback_total\nhttp_server_requests_seconds_count{uri=\"/api/notas/perguntar\"}",
+        "linguagem": "bash"
+      },
+      {
+        "titulo": "Entrega final: README e .env.example",
+        "texto": "Um bom README permite que qualquer avaliador suba o projeto e teste os fluxos principais em minutos: arquitetura, como rodar com Docker Compose, variáveis de ambiente, endpoints e decisões técnicas. O .env.example documenta as variáveis sem expor segredos.",
+        "topicos": [
+          "seções: visão geral, arquitetura, como rodar, variáveis, endpoints",
+          ".env.example completo e .env no .gitignore",
+          "decisões técnicas e limitações conhecidas"
+        ],
+        "codigo": "# Serviço de Notas Inteligentes\n\n## Arquitetura\nAPI Java 21 + Spring Boot, PostgreSQL com pgvector, Flyway.\n\n## Como rodar\ncp .env.example .env\ndocker compose up --build\n\n## Endpoints\n- POST /api/notas\n- POST /api/notas/{id}/resumir\n- POST /api/notas/perguntar\n- GET  /actuator/health\n\n## Variáveis\nDB_URL, DB_USER, DB_PASSWORD, AI_API_KEY, AI_MODEL",
+        "linguagem": "markdown"
+      },
+      {
+        "titulo": "Validação antes da entrega",
+        "texto": "A validação mais fiel é subir do zero (sem cache de imagem e sem volume antigo), rodar a suíte de testes e fazer uma demonstração ponta a ponta: criar nota, resumir, perguntar e conferir métricas. Se algo falhar, os logs da semana 4 dizem onde olhar.",
+        "topicos": [
+          "docker compose up --build com volumes limpos",
+          "mvn test (ou ./mvnw test) sem falhas",
+          "demo: POST nota → resumo → pergunta RAG → /actuator/prometheus"
+        ],
+        "codigo": "docker compose down -v\ndocker compose up --build\n\nmvn test\n\ncurl -s http://localhost:8080/actuator/health\ncurl -s http://localhost:8080/actuator/prometheus | grep notas_ia",
+        "linguagem": "bash"
+      },
+      {
+        "titulo": "Simulador e fixação",
+        "texto": "O material interativo traz visão geral, código guiado (service de métricas, configuração e README), um simulador de métricas e checklist final com quiz salvos no navegador.",
+        "topicos": [
+          "observe o Counter de fallback crescendo no simulador",
+          "monte o .env.example da entrega",
+          "responda ao quiz sobre tokens, Top-K e validação final",
+          "feche a trilha marcando o checklist completo"
+        ],
+        "codigo": "",
+        "linguagem": "",
+        "links": [
+          {
+            "titulo": "Semana 8",
+            "url": "/rs/apoio/semana-8-observabilidade-final.html"
+          },
+          {
+            "titulo": "Voltar à semana 7: resiliência e fallback",
+            "url": "/aulas/java-resiliencia-timeout-retry-fallback"
+          },
+          {
+            "titulo": "Documentação oficial: Micrometer",
+            "url": "https://docs.micrometer.io/micrometer/reference/"
+          },
+          {
+            "titulo": "Documentação oficial: Spring Boot Metrics",
+            "url": "https://docs.spring.io/spring-boot/reference/actuator/metrics.html"
           }
         ]
       }

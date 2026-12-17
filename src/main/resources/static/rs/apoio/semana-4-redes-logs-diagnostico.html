@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Semana 4 — Redes, Logs & Diagnóstico Docker | CompanyBot</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              950: '#0f1c36',
+              900: '#162749',
+              800: '#1e3664',
+              700: '#274680',
+              600: '#0284c7',
+              500: '#00a8e8',
+              400: '#38bdf8',
+              100: '#e0f2fe',
+              50:  '#f0f9ff',
+            },
+            accent: {
+              600: '#ea580c',
+              500: '#f97316',
+              400: '#fb923c',
+              100: '#ffedd5',
+              50:  '#fff7ed',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    .code-area::-webkit-scrollbar-track { background: #0f1c36; }
+    .code-area::-webkit-scrollbar-thumb { background: #274680; }
+
+    .code-kw { color: #c084fc; font-weight: 500; }
+    .code-ann { color: #fbbf24; }
+    .code-type { color: #38bdf8; }
+    .code-str { color: #86efac; }
+    .code-num { color: #fb923c; }
+    .code-com { color: #94a3b8; font-style: italic; }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(0, 168, 232, 0.45); }
+      50% { box-shadow: 0 0 0 8px rgba(0, 168, 232, 0); }
+    }
+    .node-active { animation: pulseGlow 1.1s ease-in-out; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col selection:bg-brand-500/20 selection:text-brand-900">
+
+  <!-- Barra Superior Institucional CompanyBot -->
+  <header class="sticky top-0 z-30 bg-brand-950 text-white border-b border-brand-800 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-accent-500 flex items-center justify-center font-mono font-extrabold text-white text-sm shadow-md">
+          CB
+        </div>
+        <div>
+          <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-1.5 text-xs text-slate-300">
+            <span class="font-semibold text-white">CompanyBot Academy</span>
+            <span class="text-slate-500">/</span>
+            <span class="hover:text-white transition-colors">Trilha Java + Spring + Docker + IA</span>
+            <span class="text-slate-500">/</span>
+            <span class="text-brand-400 font-semibold">Semana 4</span>
+          </nav>
+          <p class="text-xs text-slate-400 hidden sm:block">Módulo 04 de 08 • Redes, Logs, Actuator & Troubleshooting</p>
+        </div>
+      </div>
+
+      <!-- Indicador de Progresso Geral -->
+      <div class="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end bg-brand-900/90 px-3.5 py-2 rounded-xl border border-brand-800">
+        <div class="flex flex-col">
+          <div class="flex items-center justify-between gap-4 text-xs mb-1">
+            <span class="text-slate-300 font-medium">Progresso da Semana 4</span>
+            <span id="progress-percent" class="font-mono font-bold text-brand-400">0%</span>
+          </div>
+          <div class="w-36 sm:w-44 h-2 bg-brand-950 rounded-full overflow-hidden">
+            <div id="progress-bar" class="h-full bg-gradient-to-r from-brand-500 to-accent-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+        <span id="progress-badge" class="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-brand-950 text-slate-200 border border-brand-800">
+          0/10 etapas
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero / Cabeçalho do Módulo -->
+  <section class="border-b border-slate-200 bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+        <div class="max-w-3xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-50 border border-brand-500/30 text-brand-600 text-xs font-semibold mb-4">
+            <span class="w-2 h-2 rounded-full bg-accent-500 animate-pulse"></span>
+            Projeto Integrador: Serviço de Notas Inteligentes (Diagnóstico & Operação)
+          </div>
+          <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-brand-950 leading-tight">
+            Semana 4 — <span class="text-brand-600">Redes</span>, <span class="text-accent-600">Logs</span> & Diagnóstico Docker
+          </h1>
+          <p class="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
+            Subir containers é só metade do caminho: nesta semana você domina <code class="font-mono text-xs bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded text-brand-800">docker logs</code>, <code class="font-mono text-xs bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded text-brand-800">docker inspect</code>, comunicação entre redes bridge, perfis do Spring Boot (<code class="font-mono text-xs bg-accent-50 border border-accent-500/30 px-1.5 py-0.5 rounded text-accent-600">application-docker.yml</code>) e endpoints de saúde com <code class="font-mono text-xs bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded text-brand-800">Actuator</code>.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-2 sm:flex lg:grid lg:grid-cols-2 gap-2.5 shrink-0">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <span class="text-[11px] uppercase tracking-wider text-slate-500 block">Saúde</span>
+            <span class="text-sm font-bold text-brand-600">Actuator</span>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <span class="text-[11px] uppercase tracking-wider text-slate-500 block">Depuração</span>
+            <span class="text-sm font-bold text-accent-600">Logs & Exec</span>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <span class="text-[11px] uppercase tracking-wider text-slate-500 block">Perfis</span>
+            <span class="text-sm font-bold text-brand-900">Spring Profiles</span>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <span class="text-[11px] uppercase tracking-wider text-slate-500 block">Redes</span>
+            <span class="text-sm font-bold text-slate-700">DNS Bridge</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navegação por Abas -->
+      <div class="mt-8 flex flex-wrap gap-2 border-b border-slate-200" role="tablist">
+        <button id="tab-btn-visao" onclick="switchTab('visao')" role="tab" aria-selected="true"
+          class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-sm font-semibold transition-all bg-slate-50 text-brand-600 border border-b-0 border-slate-200 -mb-px">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+          0. Visão Geral & Arquitetura
+        </button>
+
+        <button id="tab-btn-codigo" onclick="switchTab('codigo')" role="tab" aria-selected="false"
+          class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-sm font-semibold transition-all text-slate-500 hover:text-brand-900 hover:bg-slate-100/70 border border-transparent">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+          1. Código & Comandos Guiados
+        </button>
+
+        <button id="tab-btn-simulador" onclick="switchTab('simulador')" role="tab" aria-selected="false"
+          class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-sm font-semibold transition-all text-slate-500 hover:text-brand-900 hover:bg-slate-100/70 border border-transparent">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          2. Simulador de Troubleshooting
+          <span class="text-[10px] px-1.5 py-0.5 rounded bg-accent-500/15 text-accent-600 border border-accent-500/30 font-bold">Ao vivo</span>
+        </button>
+
+        <button id="tab-btn-pratica" onclick="switchTab('pratica')" role="tab" aria-selected="false"
+          class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-sm font-semibold transition-all text-slate-500 hover:text-brand-900 hover:bg-slate-100/70 border border-transparent">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          3. Checklist & Quiz de Fixação
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Conteúdo Principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+    <!-- ABA 0: VISÃO GERAL & ARQUITETURA -->
+    <div id="tab-visao" class="tab-panel space-y-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+          <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-accent-50 text-accent-600 border border-accent-500/30 text-xs font-mono font-semibold">
+            OBJETIVO DA SEMANA 4
+          </div>
+          <h2 class="text-xl sm:text-2xl font-bold text-brand-950">
+            Enxergar dentro dos containers com confiança
+          </h2>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Na Semana 3, empacotamos a API e o PostgreSQL no Docker Compose. Na Semana 4, fechamos o ciclo de infraestrutura aprendendo a <strong class="text-brand-950">investigar problemas reais</strong>: porta já em uso, container morrendo por falta de memória, falha de DNS entre serviços e variáveis de ambiente incorretas.
+          </p>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Também adicionamos o <strong class="text-brand-600">Spring Boot Actuator</strong> para expor <code class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">/actuator/health</code> e separamos configurações com <code class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">application-docker.yml</code> — preparando o terreno para conectar o módulo de IA na Semana 5.
+          </p>
+
+          <div class="pt-3 border-t border-slate-200">
+            <span class="text-xs font-mono uppercase tracking-wider text-slate-500 block mb-3">Evolução do Projeto na Trilha:</span>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+              <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-500/30">
+                <span class="font-mono font-bold text-emerald-700 block">Sem. 1–2 ✓</span>
+                <span class="text-emerald-900 font-medium mt-0.5 block">API REST, PostgreSQL & Flyway</span>
+              </div>
+              <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-500/30">
+                <span class="font-mono font-bold text-emerald-700 block">Sem. 3 ✓</span>
+                <span class="text-emerald-900 font-medium mt-0.5 block">Dockerfile & Docker Compose</span>
+              </div>
+              <div class="p-3 rounded-xl bg-brand-50 border border-brand-500/40">
+                <span class="font-mono font-bold text-brand-600 block">Sem. 4 (Atual)</span>
+                <span class="text-brand-950 font-medium mt-0.5 block">Redes, Logs & Actuator</span>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <span class="font-mono font-bold text-slate-500 block">Sem. 5–8</span>
+                <span class="text-slate-600 mt-0.5 block">Spring AI, RAG & Observabilidade</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col justify-between space-y-5">
+          <div class="space-y-3">
+            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-brand-50 text-brand-600 border border-brand-500/30 text-xs font-mono font-semibold">
+              ROTINA DE DIAGNÓSTICO
+            </div>
+            <h3 class="text-lg sm:text-xl font-bold text-brand-950">
+              Os 3 pilares do troubleshooting Docker
+            </h3>
+            <ul class="space-y-2.5 text-xs sm:text-sm text-slate-600">
+              <li class="flex items-start gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-brand-500/15 text-brand-600 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">1</span>
+                <span><strong class="text-brand-950">Status & Logs:</strong> comece sempre por <code class="font-mono text-xs bg-slate-100 px-1 rounded">docker compose ps</code> e <code class="font-mono text-xs bg-slate-100 px-1 rounded">logs -f api</code> para ler a exceção real antes de alterar código.</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-brand-500/15 text-brand-600 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">2</span>
+                <span><strong class="text-brand-950">Rede & Variáveis:</strong> valide o que o container realmente recebeu com <code class="font-mono text-xs bg-slate-100 px-1 rounded">docker exec</code> e <code class="font-mono text-xs bg-slate-100 px-1 rounded">docker network inspect</code>.</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-brand-500/15 text-brand-600 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">3</span>
+                <span><strong class="text-brand-950">Saúde Exposta:</strong> o <code class="font-mono text-xs bg-slate-100 px-1 rounded">/actuator/health</code> mostra se a API <strong>e</strong> o banco estão prontos para receber tráfego.</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <span class="text-xs text-slate-500">Confira os arquivos e comandos essenciais:</span>
+            <button onclick="switchTab('codigo')" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-accent-500 hover:bg-accent-600 text-white font-bold text-xs transition shadow-sm">
+              Explorar Código & Comandos
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ABA 1: CÓDIGO & COMANDOS GUIADOS -->
+    <div id="tab-codigo" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <aside class="lg:col-span-4 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-200">
+            <span class="text-xs font-mono uppercase tracking-wider text-slate-500 font-semibold">Estrutura da Semana 4</span>
+            <span class="text-[11px] px-2 py-0.5 rounded bg-brand-50 text-brand-700 border border-brand-500/20 font-mono font-semibold">4 arquivos</span>
+          </div>
+          <div id="file-tree" class="space-y-1 font-mono text-xs"></div>
+        </aside>
+
+        <div class="lg:col-span-8 space-y-4">
+          <div class="bg-brand-950 border border-brand-800 rounded-2xl overflow-hidden shadow-md">
+            <div class="bg-brand-900 px-4 py-3 border-b border-brand-800 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span id="active-file-badge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-brand-500/20 text-brand-400 border border-brand-400/30">YAML</span>
+                <span id="active-file-path" class="font-mono text-xs sm:text-sm text-white font-semibold">resources/application-docker.yml</span>
+              </div>
+              <button id="copy-code-btn" onclick="copyCurrentCode()"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-800 hover:bg-brand-700 text-xs font-medium text-white border border-brand-700 transition-all active:scale-95">
+                <svg class="w-3.5 h-3.5 text-brand-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                <span id="copy-btn-text">Copiar código</span>
+              </button>
+            </div>
+            <div class="p-4 sm:p-5 overflow-x-auto bg-[#0b1528] code-area">
+              <pre><code id="code-display" class="font-mono text-xs sm:text-[13px] leading-relaxed text-slate-100"></code></pre>
+            </div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex items-start gap-4">
+            <div class="w-10 h-10 rounded-xl bg-brand-50 border border-brand-500/30 flex items-center justify-center text-brand-600 shrink-0 mt-0.5">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <div>
+              <h3 id="note-title" class="text-sm font-bold text-brand-950"></h3>
+              <p id="note-body" class="mt-1 text-xs sm:text-sm text-slate-600 leading-relaxed"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ABA 2: SIMULADOR DE TROUBLESHOOTING -->
+    <div id="tab-simulador" class="tab-panel hidden space-y-6">
+      <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-brand-950">Simulador de Incidentes & Diagnóstico Docker</h2>
+            <p class="text-xs text-slate-500">Escolha um erro comum em produção/desenvolvimento para ver o log, a causa raiz e o comando de correção.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <button onclick="showIncident('dns')" id="inc-dns" class="inc-btn text-left p-4 rounded-xl border border-brand-500/40 bg-brand-50 transition-all">
+            <span class="text-[10px] font-mono font-bold text-rose-600 uppercase block">Incidente #1</span>
+            <span class="text-sm font-bold text-brand-950 block mt-1">Connection refused (5432)</span>
+            <span class="text-xs text-slate-600 block mt-0.5">API usando localhost dentro do container</span>
+          </button>
+
+          <button onclick="showIncident('port')" id="inc-port" class="inc-btn text-left p-4 rounded-xl border border-slate-200 bg-slate-50 hover:border-brand-500/40 transition-all">
+            <span class="text-[10px] font-mono font-bold text-accent-600 uppercase block">Incidente #2</span>
+            <span class="text-sm font-bold text-brand-950 block mt-1">Port is already allocated</span>
+            <span class="text-xs text-slate-600 block mt-0.5">Conflito na porta 8080 do host</span>
+          </button>
+
+          <button onclick="showIncident('env')" id="inc-env" class="inc-btn text-left p-4 rounded-xl border border-slate-200 bg-slate-50 hover:border-brand-500/40 transition-all">
+            <span class="text-[10px] font-mono font-bold text-brand-600 uppercase block">Incidente #3</span>
+            <span class="text-sm font-bold text-brand-950 block mt-1">Password auth failed</span>
+            <span class="text-xs text-slate-600 block mt-0.5">Divergência entre .env e volume antigo</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-7 space-y-2">
+            <h3 class="text-xs font-mono uppercase tracking-wider text-slate-500 font-semibold">Saída de <code class="text-brand-600">docker compose logs api</code></h3>
+            <div id="incident-log" class="bg-[#0b1528] border border-brand-800 rounded-xl p-4 min-h-[170px] text-xs font-mono text-rose-300 space-y-1.5 code-area overflow-x-auto"></div>
+          </div>
+
+          <div class="lg:col-span-5 bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3 flex flex-col justify-between">
+            <div class="space-y-2">
+              <span class="text-xs font-mono font-bold text-brand-600 uppercase">Diagnóstico & Solução</span>
+              <p id="incident-cause" class="text-xs sm:text-sm text-slate-700 leading-relaxed"></p>
+            </div>
+            <div class="space-y-1.5">
+              <span class="text-[11px] font-mono text-slate-500 uppercase">Comando de verificação / correção:</span>
+              <pre id="incident-cmd" class="bg-brand-950 text-emerald-300 font-mono text-xs p-3 rounded-lg overflow-x-auto"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ABA 3: CHECKLIST & QUIZ -->
+    <div id="tab-pratica" class="tab-panel hidden space-y-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-6 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-brand-950">Checklist Prático — Semana 4</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Seu progresso fica salvo automaticamente neste navegador.</p>
+            </div>
+            <button onclick="resetChecklist()" class="text-xs px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-medium transition">Resetar</button>
+          </div>
+          <div id="checklist-container" class="space-y-5"></div>
+        </div>
+
+        <div class="lg:col-span-6 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-brand-950">Quiz Rápido de Fixação</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Valide seus conhecimentos sobre Redes, Logs e Actuator.</p>
+            </div>
+            <span id="quiz-score-badge" class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-brand-50 text-brand-600 border border-brand-500/30">0/4 acertos</span>
+          </div>
+          <div id="quiz-container" class="space-y-5"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Rodapé Institucional -->
+  <footer class="bg-brand-950 text-slate-300 border-t border-brand-800 py-6 mt-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+      <p><span class="text-white font-semibold">CompanyBot Academy</span> • Trilha Integrada: <span class="text-brand-400 font-medium">Java 21 • Spring Boot • Docker • IA Aplicada</span></p>
+      <p>Próximo passo: <span class="text-accent-400 font-medium">Semana 5 — Spring AI, Prompts & Saída Estruturada</span></p>
+    </div>
+  </footer>
+
+  <script>
+    const projectFiles = [
+      {
+        id: 'app-docker-yml',
+        folder: 'resources',
+        name: 'application-docker.yml',
+        badge: 'YAML / Profile',
+        noteTitle: 'Configuração Específica para Execução em Container',
+        noteBody: 'Ativado com SPRING_PROFILES_ACTIVE=docker no docker-compose.yml. Expõe o endpoint /actuator/health e detalha logs SQL/Flyway sem sujar o ambiente de produção.',
+        code: `# application-docker.yml
+# Ative com a variável de ambiente: SPRING_PROFILES_ACTIVE=docker
+spring:
+  datasource:
+    url: \${DB_URL:jdbc:postgresql://postgres:5432/notas_db}
+    username: \${DB_USER:postgres}
+    password: \${DB_PASSWORD:postgres}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # Expõe somente saúde e métricas essenciais
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when_authorized
+
+logging:
+  level:
+    root: INFO
+    org.flywaydb: INFO
+    com.exemplo.notas: DEBUG`
+      },
+      {
+        id: 'pom-actuator',
+        folder: 'root',
+        name: 'pom.xml (actuator)',
+        badge: 'Maven',
+        noteTitle: 'Dependência do Spring Boot Actuator',
+        noteBody: 'Adiciona endpoints prontos para monitorar a saúde da JVM, do pool de conexões HikariCP e do banco de dados.',
+        code: `<dependencies>
+    <!-- Endpoints de saúde e métricas para Docker / Kubernetes -->
+    <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-actuator</artifactId>
+    </dependency>
+</dependencies>`
+      },
+      {
+        id: 'diagnostico-sh',
+        folder: 'scripts',
+        name: 'comandos-diagnostico.sh',
+        badge: 'Docker CLI',
+        noteTitle: 'Canivete Suíço para Depurar Containers',
+        noteBody: 'Guarde este conjunto de comandos para inspecionar logs, uso de CPU/RAM, variáveis de ambiente e conectividade de rede.',
+        code: `# 1. Ver status e healthcheck de todos os serviços
+docker compose ps
+
+# 2. Acompanhar logs em tempo real (últimas 100 linhas)
+docker compose logs -f --tail=100 api
+
+# 3. Entrar no container para testar rede ou checar variáveis
+docker exec -it notas-api sh
+env | grep DB_
+
+# 4. Inspecionar a rede bridge e os IPs internos
+docker network inspect notas-network
+
+# 5. Monitorar consumo de CPU e memória ao vivo
+docker stats notas-api notas-postgres`
+      },
+      {
+        id: 'makefile',
+        folder: 'root',
+        name: 'Makefile',
+        badge: 'Automação',
+        noteTitle: 'Atalhos Simples para o Time',
+        noteBody: 'Facilita o dia a dia evitando digitar flags longas do Docker Compose toda vez que você sobe ou reinicia o projeto.',
+        code: `.PHONY: up down logs health
+
+up:
+	docker compose up -d --build
+
+down:
+	docker compose down
+
+logs:
+	docker compose logs -f api
+
+health:
+	curl -s http://localhost:8080/actuator/health | cat`
+      }
+    ];
+
+    let currentFileId = 'app-docker-yml';
+
+    function highlightCode(code) {
+      const escaped = code.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      return escaped.replace(
+        /(#[^\n]*|<!--[\s\S]*?-->)|(".*?")|\b(spring|datasource|url|username|password|management|endpoints|web|exposure|include|endpoint|health|show-details|logging|level|root|docker|compose|exec|network|inspect|stats|curl|env|grep)\b/g,
+        (match, comment, str, kw) => {
+          if (comment) return `<span class="code-com">${comment}</span>`;
+          if (str) return `<span class="code-str">${str}</span>`;
+          if (kw) return `<span class="code-kw">${kw}</span>`;
+          return match;
+        }
+      );
+    }
+
+    function renderFileTree() {
+      const treeEl = document.getElementById('file-tree');
+      const folders = ['resources', 'root', 'scripts'];
+      treeEl.innerHTML = folders.map(folder => {
+        const files = projectFiles.filter(f => f.folder === folder);
+        return `
+          <div class="pt-1">
+            <div class="flex items-center gap-1.5 px-2 py-1 text-slate-600 font-semibold">
+              <svg class="w-3.5 h-3.5 text-accent-500" fill="currentColor" viewBox="0 0 20 20"><path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z"/></svg>
+              <span>${folder}/</span>
+            </div>
+            <div class="pl-4 space-y-0.5 mt-0.5 border-l border-slate-200 ml-3.5">
+              ${files.map(file => {
+                const isActive = file.id === currentFileId;
+                return `
+                  <button onclick="selectFile('${file.id}')"
+                    class="w-full text-left flex items-center justify-between px-2.5 py-1.5 rounded-lg transition-all ${
+                      isActive ? 'bg-brand-50 text-brand-700 font-semibold border border-brand-500/40' : 'text-slate-600 hover:bg-slate-100 hover:text-brand-950 border border-transparent'
+                    }">
+                    <span class="truncate">${file.name}</span>
+                    ${isActive ? '<span class="w-1.5 h-1.5 rounded-full bg-brand-500 shrink-0"></span>' : ''}
+                  </button>`;
+              }).join('')}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function selectFile(fileId) {
+      currentFileId = fileId;
+      const file = projectFiles.find(f => f.id === fileId);
+      if (!file) return;
+      document.getElementById('active-file-badge').textContent = file.badge;
+      document.getElementById('active-file-path').textContent = `${file.folder}/${file.name}`;
+      document.getElementById('code-display').innerHTML = highlightCode(file.code);
+      document.getElementById('note-title').textContent = file.noteTitle;
+      document.getElementById('note-body').textContent = file.noteBody;
+      renderFileTree();
+    }
+
+    function copyCurrentCode() {
+      const file = projectFiles.find(f => f.id === currentFileId);
+      if (!file) return;
+      const ta = document.createElement('textarea');
+      ta.value = file.code;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      const t = document.getElementById('copy-btn-text');
+      t.textContent = 'Copiado!';
+      setTimeout(() => t.textContent = 'Copiar código', 1800);
+    }
+
+    // Simulador de Incidentes
+    const incidents = {
+      dns: {
+        log: [
+          'notas-api | org.postgresql.util.PSQLException: Connection to localhost:5432 refused.',
+          'notas-api | Caused by: java.net.ConnectException: Connection refused',
+          'notas-api | HikariPool-1 - Exception during pool initialization.'
+        ],
+        cause: 'Dentro do container notas-api, "localhost" aponta para o próprio container da API, e não para o PostgreSQL. Use o nome do serviço na rede bridge ("postgres:5432").',
+        cmd: 'docker exec notas-api env | grep DB_URL\n# Corrija para: jdbc:postgresql://postgres:5432/notas_db'
+      },
+      port: {
+        log: [
+          'Error response from daemon: driver failed programming external connectivity on endpoint notas-api:',
+          'Bind for 0.0.0.0:8080 failed: port is already allocated.'
+        ],
+        cause: 'Já existe outro processo (ou uma instância antiga do Spring Boot na IDE) usando a porta 8080 da sua máquina.',
+        cmd: 'docker ps\n# Pare o processo na IDE ou mapeie outra porta no compose:\n# ports: - "8081:8080"'
+      },
+      env: {
+        log: [
+          'notas-api | FATAL: password authentication failed for user "postgres"',
+          'notas-api | FlywayException: Unable to obtain connection from database'
+        ],
+        cause: 'O volume pgdata foi inicializado antes com outra senha. Alterar POSTGRES_PASSWORD no .env não muda a senha de um volume já criado.',
+        cmd: '# Em ambiente local de estudo, recrie o volume (apaga dados locais):\ndocker compose down -v && docker compose up --build'
+      }
+    };
+
+    function showIncident(key) {
+      const data = incidents[key];
+      document.querySelectorAll('.inc-btn').forEach(btn => {
+        btn.className = 'inc-btn text-left p-4 rounded-xl border border-slate-200 bg-slate-50 hover:border-brand-500/40 transition-all';
+      });
+      document.getElementById(`inc-${key}`).className = 'inc-btn text-left p-4 rounded-xl border border-brand-500/50 bg-brand-50 transition-all node-active';
+      document.getElementById('incident-log').innerHTML = data.log.map(line => `<div>${line}</div>`).join('');
+      document.getElementById('incident-cause').textContent = data.cause;
+      document.getElementById('incident-cmd').textContent = data.cmd;
+    }
+
+    // Checklist & Quiz
+    const defaultChecklist = [
+      { id: 'c1', category: 'Observabilidade', label: 'Adicionar spring-boot-starter-actuator ao pom.xml', sub: 'Validar resposta {"status":"UP"} em /actuator/health' },
+      { id: 'c2', category: 'Configuração', label: 'Criar application-docker.yml e ativar SPRING_PROFILES_ACTIVE=docker', sub: 'Separar níveis de log entre local e container' },
+      { id: 'c3', category: 'Diagnóstico', label: 'Executar docker compose ps e docker compose logs -f api', sub: 'Identificar tempo de boot da JVM e migrations' },
+      { id: 'c4', category: 'Diagnóstico', label: 'Inspecionar rede bridge com docker network inspect notas-network', sub: 'Confirmar que api e postgres estão na mesma rede' },
+      { id: 'c5', category: 'Diagnóstico', label: 'Testar docker exec notas-api env | grep DB_', sub: 'Verificar se as variáveis do .env foram injetadas' },
+      { id: 'c6', category: 'Automação', label: 'Documentar comandos rápidos no Makefile ou README', sub: 'Facilitar execução por qualquer pessoa do time' }
+    ];
+
+    const quizQuestions = [
+      {
+        id: 'q1',
+        question: 'Qual comando exibe o uso de CPU e memória em tempo real dos containers ativos?',
+        options: [
+          'docker stats',
+          'docker build --stats',
+          'docker network ls'
+        ],
+        correct: 0,
+        explanation: 'docker stats mostra CPU, RAM, rede e I/O de disco de cada container em execução.'
+      },
+      {
+        id: 'q2',
+        question: 'Para que serve o endpoint /actuator/health do Spring Boot Actuator?',
+        options: [
+          'Expor se a aplicação e suas dependências (como o banco) estão saudáveis.',
+          'Substituir o Flyway.',
+          'Apagar logs antigos automaticamente.'
+        ],
+        correct: 0,
+        explanation: 'Ele é usado por healthchecks do Docker, balanceadores de carga e plataformas de orquestração.'
+      },
+      {
+        id: 'q3',
+        question: 'Se você alterar POSTGRES_PASSWORD no .env mas o volume pgdata já existir, o que acontece?',
+        options: [
+          'O PostgreSQL mantém a senha antiga gravada no volume, podendo gerar erro de autenticação.',
+          'O PostgreSQL troca a senha automaticamente.',
+          'O Docker apaga o banco.'
+        ],
+        correct: 0,
+        explanation: 'As variáveis POSTGRES_* só são aplicadas na inicialização inicial de um volume vazio.'
+      },
+      {
+        id: 'q4',
+        question: 'Qual comando permite executar comandos dentro de um container já rodando para depurar variáveis?',
+        options: [
+          'docker exec -it <container> sh',
+          'docker pull <container>',
+          'docker rmi <container>'
+        ],
+        correct: 0,
+        explanation: 'docker exec abre um shell interativo dentro do container em execução.'
+      }
+    ];
+
+    let checkedItems = JSON.parse(localStorage.getItem('semana4_checklist') || '{}');
+    let quizAnswers = JSON.parse(localStorage.getItem('semana4_quiz') || '{}');
+
+    function renderChecklist() {
+      const container = document.getElementById('checklist-container');
+      const categories = ['Observabilidade', 'Configuração', 'Diagnóstico', 'Automação'];
+      container.innerHTML = categories.map(cat => {
+        const items = defaultChecklist.filter(i => i.category === cat);
+        return `
+          <div>
+            <h3 class="text-xs font-mono uppercase tracking-wider text-brand-600 font-semibold mb-2.5">${cat}</h3>
+            <div class="space-y-2">
+              ${items.map(item => {
+                const isChecked = !!checkedItems[item.id];
+                return `
+                  <label class="flex items-start gap-3 p-3 rounded-xl border transition-all cursor-pointer ${
+                    isChecked ? 'bg-brand-50/80 border-brand-500/40 text-slate-500' : 'bg-slate-50 border-slate-200 hover:border-brand-500/40 text-slate-800'
+                  }">
+                    <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleChecklistItem('${item.id}')" class="mt-1 w-4 h-4 rounded accent-brand-600 cursor-pointer" />
+                    <div class="text-xs sm:text-sm">
+                      <span class="font-medium block ${isChecked ? 'line-through text-slate-400' : 'text-brand-950'}">${item.label}</span>
+                      <span class="text-xs text-slate-500 block mt-0.5">${item.sub}</span>
+                    </div>
+                  </label>`;
+              }).join('')}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function toggleChecklistItem(id) {
+      checkedItems[id] = !checkedItems[id];
+      localStorage.setItem('semana4_checklist', JSON.stringify(checkedItems));
+      renderChecklist();
+      updateGlobalProgress();
+    }
+
+    function resetChecklist() {
+      checkedItems = {};
+      quizAnswers = {};
+      localStorage.removeItem('semana4_checklist');
+      localStorage.removeItem('semana4_quiz');
+      renderChecklist();
+      renderQuiz();
+      updateGlobalProgress();
+    }
+
+    function renderQuiz() {
+      const container = document.getElementById('quiz-container');
+      let correctCount = 0;
+      container.innerHTML = quizQuestions.map((q, qIndex) => {
+        const userAnswer = quizAnswers[q.id];
+        const hasAnswered = userAnswer !== undefined;
+        if (hasAnswered && userAnswer === q.correct) correctCount++;
+        return `
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+            <p class="text-xs sm:text-sm font-semibold text-brand-950"><span class="text-accent-600 font-mono mr-1">${qIndex + 1}.</span> ${q.question}</p>
+            <div class="space-y-2">
+              ${q.options.map((opt, optIdx) => {
+                let btnStyle = 'bg-white border-slate-200 text-slate-700 hover:border-brand-500/50';
+                if (hasAnswered) {
+                  if (optIdx === q.correct) btnStyle = 'bg-emerald-50 border-emerald-500/60 text-emerald-800 font-semibold';
+                  else if (optIdx === userAnswer) btnStyle = 'bg-rose-50 border-rose-500/60 text-rose-700';
+                  else btnStyle = 'bg-white/60 border-slate-200/70 text-slate-400';
+                }
+                return `<button onclick="answerQuiz('${q.id}', ${optIdx})" class="w-full text-left text-xs p-2.5 rounded-lg border transition-all ${btnStyle}">${opt}</button>`;
+              }).join('')}
+            </div>
+            ${hasAnswered ? `<div class="text-xs p-2.5 rounded-lg border ${userAnswer === q.correct ? 'bg-emerald-50 border-emerald-500/30 text-emerald-800' : 'bg-accent-50 border-accent-500/30 text-accent-800'}"><strong>${userAnswer === q.correct ? 'Correto!' : 'Quase lá:'}</strong> ${q.explanation}</div>` : ''}
+          </div>`;
+      }).join('');
+      document.getElementById('quiz-score-badge').textContent = `${correctCount}/${quizQuestions.length} acertos`;
+    }
+
+    function answerQuiz(id, idx) {
+      quizAnswers[id] = idx;
+      localStorage.setItem('semana4_quiz', JSON.stringify(quizAnswers));
+      renderQuiz();
+      updateGlobalProgress();
+    }
+
+    function updateGlobalProgress() {
+      const checkedCount = defaultChecklist.filter(i => !!checkedItems[i.id]).length;
+      const correctQuizCount = quizQuestions.filter(q => quizAnswers[q.id] === q.correct).length;
+      const total = defaultChecklist.length + quizQuestions.length;
+      const done = checkedCount + correctQuizCount;
+      const pct = Math.round((done / total) * 100);
+      document.getElementById('progress-percent').textContent = `${pct}%`;
+      document.getElementById('progress-bar').style.width = `${pct}%`;
+      document.getElementById('progress-badge').textContent = `${done}/${total} etapas`;
+    }
+
+    function switchTab(tabName) {
+      ['visao', 'codigo', 'simulador', 'pratica'].forEach(t => {
+        const panel = document.getElementById(`tab-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (t === tabName) {
+          panel.classList.remove('hidden');
+          btn.setAttribute('aria-selected', 'true');
+          btn.className = 'tab-btn flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-sm font-semibold transition-all bg-slate-50 text-brand-600 border border-b-0 border-slate-200 -mb-px';
+        } else {
+          panel.classList.add('hidden');
+          btn.setAttribute('aria-selected', 'false');
+          btn.className = 'tab-btn flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-sm font-semibold transition-all text-slate-500 hover:text-brand-900 hover:bg-slate-100/70 border border-transparent';
+        }
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      selectFile('app-docker-yml');
+      showIncident('dns');
+      renderChecklist();
+      renderQuiz();
+      updateGlobalProgress();
+    });
+  </script>
+</body>
+</html>
