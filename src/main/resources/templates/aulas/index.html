@@ -46,6 +46,16 @@
         <!--Filtro por categoria-->
         <section class="section section-sm">
             <div class="container">
+                <div class="aulas-trilha-banner" th:if="${temTrilhaJava}">
+                    <div>
+                        <p class="aulas-trilha-banner__titulo">Trilha Java em 8 semanas</p>
+                        <p class="aulas-trilha-banner__texto">
+                            Da API REST à observabilidade de IA: todas as semanas em ordem,
+                            cada uma com aula escrita e material interativo.
+                        </p>
+                    </div>
+                    <a class="button button-primary" th:href="@{/trilhas/java}">Ver trilha</a>
+                </div>
                 <div class="row row-30">
                     <div class="col-lg-12">
                         <nav class="aulas-toolbar" aria-label="Filtros de categoria">

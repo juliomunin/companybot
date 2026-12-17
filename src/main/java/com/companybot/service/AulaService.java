@@ -53,6 +53,22 @@ public class AulaService {
                 .toList();
     }
 
+    /**
+     * Aulas de uma trilha numerada (campo "semana"), na ordem das semanas.
+     * A comparação de categoria ignora maiúsculas/minúsculas.
+     */
+    public List<Aula> trilha(String categoria) {
+        if (categoria == null || categoria.isBlank()) {
+            return List.of();
+        }
+        String alvo = categoria.trim();
+        return aulaRepository.findAll().stream()
+                .filter(Aula::daTrilha)
+                .filter(aula -> aula.categoria() != null && aula.categoria().equalsIgnoreCase(alvo))
+                .sorted(java.util.Comparator.comparingInt(Aula::semana))
+                .toList();
+    }
+
     public Optional<Aula> porSlug(String slug) {
         if (slug == null || slug.isBlank()) {
             return Optional.empty();

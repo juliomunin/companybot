@@ -17,6 +17,7 @@ public record AulaResumo(
     String duracaoFormatada,
     LocalDate data,
     Boolean destaque,
+    Integer semana,
     List<String> tags
 ) {
 
@@ -32,6 +33,7 @@ public record AulaResumo(
             aula.duracaoFormatada(),
             aula.data(),
             aula.destaque(),
+            aula.semana(),
             aula.tags()
         );
     }

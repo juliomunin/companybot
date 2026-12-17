@@ -27,6 +27,9 @@
                                 <span class="aulas-chip aulas-chip--level" th:text="${aula.nivel}">Nível</span>
                                 <span class="aulas-chip aulas-chip--time" th:if="${!aula.duracaoFormatada().isEmpty()}"
                                       th:text="${aula.duracaoFormatada()}">1h30</span>
+                                <a class="aulas-chip" th:if="${aula.daTrilha()}" th:href="@{/trilhas/java}">
+                                    <i class="fa fa-map-signs" aria-hidden="true"></i>&nbsp;Semana <span th:text="${aula.semana}">1</span> da trilha
+                                </a>
                             </p>
                             <ul class="list-inline aulas-meta" th:if="${!#lists.isEmpty(aula.tags)}" aria-label="Tags da aula">
                                 <li class="list-inline-item" th:each="tag : ${aula.tags}">

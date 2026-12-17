@@ -182,4 +182,27 @@ class ApiIntegrationTest {
                 .andExpect(status().isForbidden())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
     }
+
+    @Test
+    void trilhaJavaVemOrdenadaNaApi() throws Exception {
+        mockMvc.perform(get("/api/v1/trilhas"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].categoria").value("Java"))
+                .andExpect(jsonPath("$[0].totalSemanas").value(8));
+
+        mockMvc.perform(get("/api/v1/trilhas/Java"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.categoria").value("Java"))
+                .andExpect(jsonPath("$.totalSemanas").value(8))
+                .andExpect(jsonPath("$.semanas[0].semana").value(1))
+                .andExpect(jsonPath("$.semanas[0].materialUrl")
+                        .value("/rs/apoio/semana-1-rest-java.html"))
+                .andExpect(jsonPath("$.semanas[7].semana").value(8))
+                .andExpect(jsonPath("$.semanas[7].materialUrl")
+                        .value("/rs/apoio/semana-8-observabilidade-final.html"));
+
+        mockMvc.perform(get("/api/v1/trilhas/inexistente"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404));
+    }
 }

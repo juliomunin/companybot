@@ -18,12 +18,31 @@ public record Aula(
     Integer duracaoMinutos,
     LocalDate data,
     Boolean destaque,
+    Integer semana,
     List<String> tags,
     List<SecaoAula> secoes
 ) {
 
     public boolean emDestaque() {
         return Boolean.TRUE.equals(destaque);
+    }
+
+    /** Aula que faz parte de uma trilha numerada (ex.: trilha Java em 8 semanas). */
+    public boolean daTrilha() {
+        return semana != null && semana > 0;
+    }
+
+    /** Primeiro link para material interativo (/rs/apoio/...), se houver. */
+    public String materialUrl() {
+        if (secoes == null) {
+            return null;
+        }
+        return secoes.stream()
+                .flatMap(secao -> secao.links().stream())
+                .map(LinkAula::url)
+                .filter(url -> url != null && url.startsWith("/rs/apoio/"))
+                .findFirst()
+                .orElse(null);
     }
 
     public String dataFormatada() {

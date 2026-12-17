@@ -1,6 +1,8 @@
 package com.companybot.service;
 
 import com.companybot.dto.Aula;
+import com.companybot.dto.LinkAula;
+import com.companybot.dto.SecaoAula;
 import com.companybot.repository.AulaRepository;
 import org.junit.jupiter.api.Test;
 
@@ -13,11 +15,45 @@ class AulaServiceTest {
 
     private static Aula aula(String slug, String titulo, String categoria, boolean destaque, LocalDate data) {
         return new Aula(slug, titulo, "Resumo de " + titulo, categoria, "Iniciante",
-                "fa-code", 30, data, destaque, List.of(categoria), List.of());
+                "fa-code", 30, data, destaque, null, List.of(categoria), List.of());
+    }
+
+    private static Aula aulaDaSemana(String slug, String categoria, int semana) {
+        return new Aula(slug, slug, "Resumo de " + slug, categoria, "Iniciante",
+                "fa-code", 30, LocalDate.of(2026, 1, 1), false, semana, List.of(), List.of());
     }
 
     private static AulaRepository repositorio(Aula... aulas) {
         return () -> List.of(aulas);
+    }
+
+    @Test
+    void trilhaRetornaSemanasDaCategoriaEmOrdem() {
+        AulaService service = new AulaService(repositorio(
+                aulaDaSemana("semana-3", "Java", 3),
+                aulaDaSemana("semana-1", "Java", 1),
+                aulaDaSemana("semana-2", "Java", 2),
+                aula("extra", "Extra", "Java", false, LocalDate.of(2026, 1, 2)),
+                aulaDaSemana("outra-trilha", "Git", 1)
+        ));
+
+        assertThat(service.trilha("java"))
+                .extracting(Aula::slug)
+                .containsExactly("semana-1", "semana-2", "semana-3");
+        assertThat(service.trilha("inexistente")).isEmpty();
+        assertThat(service.trilha(null)).isEmpty();
+    }
+
+    @Test
+    void materialUrlAchaOPrimeiroLinkDeApoio() {
+        Aula aula = new Aula("x", "X", "Resumo", "Java", "Iniciante", "fa-code", 30,
+                LocalDate.of(2026, 1, 1), false, 1, List.of(),
+                List.of(new SecaoAula("Simulador", "Texto", List.of(), "", "",
+                        List.of(new LinkAula("Externo", "https://exemplo.com"),
+                                new LinkAula("Material", "/rs/apoio/semana-x.html")))));
+
+        assertThat(aula.materialUrl()).isEqualTo("/rs/apoio/semana-x.html");
+        assertThat(aulaDaSemana("sem-material", "Java", 1).materialUrl()).isNull();
     }
 
     @Test
@@ -88,7 +124,7 @@ class AulaServiceTest {
                 aula("a", "A", "Python", false, LocalDate.of(2026, 1, 1)),
                 aula("b", "B", "Git", false, LocalDate.of(2026, 1, 2)),
                 aula("c", "C", "Python", false, LocalDate.of(2026, 1, 3)),
-                new Aula("d", "D", "Sem categoria", null, null, null, null, null, false, List.of(), List.of())
+                new Aula("d", "D", "Sem categoria", null, null, null, null, null, false, null, List.of(), List.of())
         ));
 
         assertThat(service.categorias()).containsExactly("Git", "Python");

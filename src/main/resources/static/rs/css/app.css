@@ -630,3 +630,120 @@ select:focus-visible {
     font-size: clamp(1.9rem, 4vw, 3.5rem);
     line-height: 1.1;
 }
+
+/* ============================================================
+   Trilha numerada (ex.: Java em 8 semanas)
+   ============================================================ */
+a.aulas-chip:hover {
+    text-decoration: underline;
+}
+
+.aulas-trilha-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+    padding: 20px 24px;
+    background: #eef6fb;
+    border: 1px solid #d6eaf5;
+    border-left: 4px solid var(--cb-primary);
+}
+
+.aulas-trilha-banner__titulo {
+    margin: 0 0 4px;
+    font-weight: 700;
+    color: var(--cb-ink);
+}
+
+.aulas-trilha-banner__texto {
+    margin: 0;
+    font-size: 14px;
+    color: var(--cb-muted);
+}
+
+.aulas-trilha-banner .button {
+    margin-top: 0 !important;
+}
+
+.trilha-lista {
+    position: relative;
+    margin: 30px 0 0;
+    padding: 0 0 0 34px;
+    list-style: none;
+}
+
+.trilha-lista::before {
+    content: "";
+    position: absolute;
+    top: 10px;
+    bottom: 10px;
+    left: 17px;
+    width: 2px;
+    background: #dbe8f1;
+}
+
+.trilha-item {
+    position: relative;
+    margin-bottom: 18px;
+}
+
+.trilha-item:last-child {
+    margin-bottom: 0;
+}
+
+.trilha-item__numero {
+    position: absolute;
+    top: 18px;
+    left: -34px;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--cb-primary-dark);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.trilha-item__card {
+    margin-left: 14px;
+}
+
+.trilha-item__card .aulas-card__title {
+    margin-top: 6px;
+}
+
+.trilha-item__card .aulas-card__footer .aulas-link {
+    margin-left: 0;
+}
+
+.trilha-item__card .aulas-card__footer .aulas-link + .aulas-link {
+    margin-left: auto;
+}
+
+@media (max-width: 575.98px) {
+    .trilha-lista {
+        padding-left: 26px;
+    }
+
+    .trilha-lista::before {
+        left: 13px;
+    }
+
+    .trilha-item__numero {
+        top: 14px;
+        left: -26px;
+        width: 30px;
+        height: 30px;
+        font-size: 12px;
+    }
+
+    .trilha-item__card {
+        margin-left: 6px;
+    }
+}

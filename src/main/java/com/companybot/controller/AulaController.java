@@ -37,8 +37,23 @@ public class AulaController {
         model.addAttribute("busca", busca == null ? "" : busca);
         model.addAttribute("temFiltro", (categoria != null && !categoria.isBlank())
                 || (busca != null && !busca.isBlank()));
+        model.addAttribute("temTrilhaJava", !aulaService.trilha("Java").isEmpty());
 
         return "aulas/index";
+    }
+
+    /** GET /trilhas/{categoria} -> trilha numerada em ordem de semana. */
+    @GetMapping("/trilhas/{categoria}")
+    public String trilha(@PathVariable("categoria") String categoria, Model model) {
+        List<Aula> semanas = aulaService.trilha(categoria);
+        if (semanas.isEmpty()) {
+            return "redirect:/aulas";
+        }
+        String nome = semanas.get(0).categoria();
+        model.addAttribute("pageTitle", "Trilha " + nome);
+        model.addAttribute("categoria", nome);
+        model.addAttribute("semanas", semanas);
+        return "aulas/trilha";
     }
 
     /** GET /aulas/{slug} -> aula aberta, com as relacionadas no rodapé. */

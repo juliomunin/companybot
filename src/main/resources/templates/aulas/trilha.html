@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-x-mode="true" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/intense :: head}"></head>
+<body>
+    <div class="preloader">
+        <div class="preloader-body">
+            <div class="cssload-container"><div class="cssload-speeding-wheel"></div></div>
+            <p>Loading...</p>
+        </div>
+    </div>
+    <div class="page">
+        <header th:replace="~{fragments/intense :: navbar}"></header>
+
+        <!--Cabecalho da trilha-->
+        <section class="section section-inset-1 position-relative index-1">
+            <div class="container offset-negative-1">
+                <div class="row no-gutters">
+                    <div class="col-lg-12 wow fadeInUp">
+                        <div class="bg-gray-700 aulas-hero">
+                            <p class="aulas-hero__eyebrow">
+                                <a th:href="@{/aulas}"><i class="fa fa-chevron-left" aria-hidden="true"></i> Todas as aulas</a>
+                            </p>
+                            <h1 class="aulas-hero__title" th:text="'Trilha ' + ${categoria}">Trilha Java</h1>
+                            <p class="aulas-hero__lead">
+                                Oito semanas encadeadas, do primeiro controller REST à observabilidade de IA.
+                                Cada semana tem aula escrita e material interativo.
+                            </p>
+                            <p class="aulas-meta">
+                                <span class="aulas-chip" th:text="${#lists.size(semanas)} + ' semanas'">8 semanas</span>
+                                <span class="aulas-chip" th:text="${categoria}">Java</span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!--Linha do tempo-->
+                <div class="row row-30">
+                    <div class="col-lg-12">
+                        <ol class="trilha-lista">
+                            <li class="trilha-item" th:each="aula : ${semanas}">
+                                <span class="trilha-item__numero" th:text="${aula.semana}">1</span>
+                                <article class="aulas-card trilha-item__card">
+                                    <p class="aulas-meta" aria-label="Metadados da semana">
+                                        <span class="aulas-chip" th:text="'Semana ' + ${aula.semana}">Semana 1</span>
+                                        <span class="aulas-chip aulas-chip--level" th:text="${aula.nivel}">Nível</span>
+                                        <span class="aulas-chip aulas-chip--time" th:if="${!aula.duracaoFormatada().isEmpty()}"
+                                              th:text="${aula.duracaoFormatada()}">45 min</span>
+                                    </p>
+                                    <h2 class="aulas-card__title">
+                                        <a th:href="@{/aulas/{slug}(slug=${aula.slug})}" th:text="${aula.titulo}">Título da semana</a>
+                                    </h2>
+                                    <p class="aulas-card__excerpt" th:text="${aula.resumo}">Resumo da semana.</p>
+                                    <div class="aulas-card__footer">
+                                        <a class="aulas-link" th:if="${aula.materialUrl() != null}"
+                                           th:href="${aula.materialUrl()}" target="_blank" rel="noopener noreferrer">
+                                            Material interativo <i class="fa fa-external-link" aria-hidden="true"></i>
+                                        </a>
+                                        <a class="aulas-link" th:href="@{/aulas/{slug}(slug=${aula.slug})}">
+                                            Ler aula <i class="fa fa-chevron-right" aria-hidden="true"></i>
+                                        </a>
+                                    </div>
+                                </article>
+                            </li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div th:replace="~{fragments/intense :: footer}"></div>
+    </div>
+</body>
+</html>

@@ -365,6 +365,7 @@
     "duracaoMinutos": 45,
     "data": "2026-12-17",
     "destaque": false,
+    "semana": 1,
     "tags": ["java", "spring boot", "rest", "api", "problemdetail"],
     "secoes": [
       {
@@ -477,6 +478,7 @@
     "duracaoMinutos": 50,
     "data": "2026-12-17",
     "destaque": false,
+    "semana": 2,
     "tags": ["java", "spring boot", "postgresql", "flyway", "testes"],
     "secoes": [
       {
@@ -590,6 +592,7 @@
     "duracaoMinutos": 50,
     "data": "2026-12-17",
     "destaque": false,
+    "semana": 3,
     "tags": ["java", "spring boot", "docker", "docker compose", "devops"],
     "secoes": [
       {
@@ -703,6 +706,7 @@
     "duracaoMinutos": 45,
     "data": "2026-12-17",
     "destaque": false,
+    "semana": 4,
     "tags": ["java", "spring boot", "docker", "actuator", "logs", "diagnostico"],
     "secoes": [
       {
@@ -803,6 +807,7 @@
     "duracaoMinutos": 50,
     "data": "2026-12-17",
     "destaque": false,
+    "semana": 5,
     "tags": ["java", "spring boot", "spring ai", "llm", "prompt"],
     "secoes": [
       {
@@ -902,6 +907,7 @@
     "duracaoMinutos": 55,
     "data": "2026-12-17",
     "destaque": false,
+    "semana": 6,
     "tags": ["java", "spring ai", "rag", "embeddings", "pgvector"],
     "secoes": [
       {
@@ -1001,6 +1007,7 @@
     "duracaoMinutos": 50,
     "data": "2026-12-17",
     "destaque": false,
+    "semana": 7,
     "tags": ["java", "resilience4j", "retry", "fallback", "timeout"],
     "secoes": [
       {
@@ -1100,6 +1107,7 @@
     "duracaoMinutos": 55,
     "data": "2026-12-17",
     "destaque": false,
+    "semana": 8,
     "tags": ["java", "micrometer", "prometheus", "observabilidade", "custos de ia"],
     "secoes": [
       {

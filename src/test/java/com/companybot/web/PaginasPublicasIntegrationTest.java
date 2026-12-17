@@ -115,6 +115,20 @@ class PaginasPublicasIntegrationTest {
                 .andExpect(content().string(not(containsString("JavaScript: async/await"))));
     }
 
+    @Test
+    void paginaDaTrilhaJavaListaAsOitoSemanas() throws Exception {
+        mockMvc.perform(get("/trilhas/java"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Trilha Java")))
+                .andExpect(content().string(containsString("Semana 1")))
+                .andExpect(content().string(containsString("Semana 8")))
+                .andExpect(content().string(containsString("/rs/apoio/semana-1-rest-java.html")))
+                .andExpect(content().string(containsString("/rs/apoio/semana-8-observabilidade-final.html")));
+
+        mockMvc.perform(get("/trilhas/inexistente"))
+                .andExpect(status().is3xxRedirection());
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {
             "java-redes-logs-diagnostico-docker",
