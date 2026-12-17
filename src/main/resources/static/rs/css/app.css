@@ -533,13 +533,13 @@ select:focus-visible {
 }
 
 /* Seção institucional: títulos com marcador e conteúdo mais respirável. */
-.home-about h3.home-heading {
+.cb-heading {
     position: relative;
     margin-bottom: 20px;
     padding-bottom: 12px;
 }
 
-.home-about h3.home-heading::after {
+.cb-heading::after {
     content: "";
     position: absolute;
     left: 0;
@@ -573,7 +573,7 @@ select:focus-visible {
 }
 
 /* Contatos: os dois blocos lado a lado ocupam a largura da seção. */
-.home-contacts .info-classic {
+.cb-contacts .info-classic {
     height: 100%;
 }
 
@@ -582,7 +582,51 @@ select:focus-visible {
         max-width: none;
     }
 
-    .home-about h3.home-heading {
+    .cb-heading {
         margin-top: 10px;
     }
+}
+
+/* ============================================================
+   Formulários públicos: rótulo fixo acima do campo.
+   O tema Intense usa label flutuante que some ao focar.
+   ============================================================ */
+.form-static .form-wrap {
+    position: static;
+    border: 0;
+}
+
+.form-static .form-label {
+    position: static;
+    display: block;
+    margin-bottom: 6px;
+    padding: 0;
+    transform: none;
+    opacity: 1 !important;
+    color: #434547;
+    font-weight: 600;
+}
+
+.form-static .form-input {
+    background-color: #fff;
+    border: 1px solid #d7dde3;
+    color: var(--cb-ink);
+}
+
+.form-static .form-input::placeholder {
+    color: #6b7280;
+}
+
+.form-static .form-input:focus {
+    border-color: var(--cb-primary-dark);
+}
+
+.contato-form .form-button {
+    margin-top: 24px;
+}
+
+/* Perfil: a saudação não estoura em telas pequenas. */
+.profile-cover .display-2 {
+    font-size: clamp(1.9rem, 4vw, 3.5rem);
+    line-height: 1.1;
 }

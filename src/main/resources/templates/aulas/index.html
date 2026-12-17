@@ -27,7 +27,7 @@
                         </div>
                     </div>
                     <div class="col-md-4 wow fadeInUp" data-wow-delay=".1s">
-                        <form class="aulas-search" th:action="@{/aulas}" method="get" role="search" aria-label="Buscar aulas">
+                        <form class="aulas-search form-static" th:action="@{/aulas}" method="get" role="search" aria-label="Buscar aulas">
                             <input type="hidden" name="categoria" th:if="${categoriaAtiva != ''}" th:value="${categoriaAtiva}">
                             <div class="form-wrap">
                                 <label class="form-label" for="aula-busca">Buscar por tema</label>

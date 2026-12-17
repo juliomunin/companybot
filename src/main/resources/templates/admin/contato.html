@@ -37,32 +37,24 @@
         </section>
 
         <!--Contatos-->
-        <section class="section section-lg bg-gray-700">
+        <section class="section section-lg bg-gray-700 cb-contacts">
             <div class="container">
-                <div class="row row-30">
-                    <div class="col-lg-4">
-                        <div class="row row-30">
-                            <div class="col-sm-6 col-lg-12 wow fadeInRight" data-wow-delay=".05s">
-                                <article class="info-classic align-items-center">
-                                    <div class="unit unit-spacing-md align-items-center flex-column flex-md-row text-center text-md-left">
-                                        <div class="unit-left"><div class="info-classic-icon fa-envelope"></div></div>
-                                        <div class="unit-body"><a class="info-classic-link" href="mailto:melianatosi@companybot.com.br">melianatosi@companybot.com.br</a></div>
-                                    </div>
-                                </article>
+                <div class="row row-30 justify-content-center">
+                    <div class="col-md-6 col-lg-4 wow fadeInRight" data-wow-delay=".05s">
+                        <article class="info-classic align-items-center">
+                            <div class="unit unit-spacing-md align-items-center flex-column flex-md-row text-center text-md-left">
+                                <div class="unit-left"><div class="info-classic-icon fa-envelope"></div></div>
+                                <div class="unit-body"><a class="info-classic-link" href="mailto:melianatosi@companybot.com.br">melianatosi@companybot.com.br</a></div>
                             </div>
-                        </div>
+                        </article>
                     </div>
-                    <div class="col-lg-4">
-                        <div class="row row-30">
-                            <div class="col-sm-6 col-lg-12 wow fadeInRight" data-wow-delay=".1s">
-                                <article class="info-classic align-items-center info-classic-2">
-                                    <div class="unit unit-spacing-md align-items-center flex-column flex-md-row text-center text-md-left">
-                                        <div class="unit-left"><div class="info-classic-icon fa-phone"></div></div>
-                                        <div class="unit-body"><a class="info-classic-link" href="tel:+5511945445680">(11) 94544-5680</a></div>
-                                    </div>
-                                </article>
+                    <div class="col-md-6 col-lg-4 wow fadeInRight" data-wow-delay=".1s">
+                        <article class="info-classic align-items-center info-classic-2">
+                            <div class="unit unit-spacing-md align-items-center flex-column flex-md-row text-center text-md-left">
+                                <div class="unit-left"><div class="info-classic-icon fa-phone"></div></div>
+                                <div class="unit-body"><a class="info-classic-link" href="tel:+5511945445680">(11) 94544-5680</a></div>
                             </div>
-                        </div>
+                        </article>
                     </div>
                 </div>
             </div>
@@ -71,12 +63,12 @@
         <!--Formulário-->
         <section class="section section-md">
             <div class="container">
-                <h3>Feedback</h3>
+                <h3 class="cb-heading">Feedback</h3>
 
                 <div class="alert alert-success" role="status" th:if="${success != null and !success.isEmpty()}" th:text="${success}"></div>
                 <div class="alert alert-danger" role="alert" th:if="${error != null and !error.isEmpty()}" th:text="${error}"></div>
 
-                <form th:action="@{/contato}" method="post">
+                <form class="form-static contato-form" th:action="@{/contato}" method="post">
                     <div class="row row-30">
                         <div class="col-md-4">
                             <div class="form-wrap">
