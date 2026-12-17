@@ -561,6 +561,10 @@
             "url": "/rs/apoio/semana-2-postgresql-flyway.html"
           },
           {
+            "titulo": "Continuação: semana 3 — Dockerfile multi-stage e Docker Compose",
+            "url": "/aulas/java-docker-multi-stage-compose"
+          },
+          {
             "titulo": "Voltar à semana 1: base REST em camadas",
             "url": "/aulas/java-api-rest-em-camadas"
           },
@@ -571,6 +575,115 @@
           {
             "titulo": "Documentação oficial: Mockito",
             "url": "https://javadoc.io/doc/org.mockito/mockito-core/latest/org/mockito/Mockito.html"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "java-docker-multi-stage-compose",
+    "titulo": "Java: Dockerfile multi-stage e Docker Compose",
+    "resumo": "Semana 3 da trilha Java: multi-stage build (JDK e Maven no build, JRE Alpine no runtime), usuário não-root, cache de camadas, .dockerignore e Docker Compose com healthcheck, volume e rede bridge.",
+    "categoria": "Java",
+    "nivel": "Intermediário",
+    "icone": "fa-cube",
+    "duracaoMinutos": 50,
+    "data": "2026-12-17",
+    "destaque": false,
+    "tags": ["java", "spring boot", "docker", "docker compose", "devops"],
+    "secoes": [
+      {
+        "titulo": "Da API ao container",
+        "texto": "Depois da API REST (semana 1) e das migrations com PostgreSQL (semana 2), o próximo passo é empacotar tudo para que qualquer desenvolvedor ou servidor suba o ambiente inteiro com um único comando: docker compose up --build. O Dockerfile descreve a imagem da aplicação; o Compose descreve o ambiente completo (API, banco, rede e volume).",
+        "topicos": [
+          "um comando sobe API e banco juntos",
+          "o ambiente fica idêntico em qualquer máquina",
+          "a imagem é o artefato entregue, não o código-fonte"
+        ],
+        "codigo": "docker compose up --build\n\n# equivalente manual\ndocker build -t notas-api .\ndocker run --rm -p 8080:8080 notas-api",
+        "linguagem": "bash"
+      },
+      {
+        "titulo": "Multi-stage build: build com JDK, runtime com JRE",
+        "texto": "Para aplicações Java, o segredo é o multi-stage build: o primeiro estágio usa JDK 21 + Maven para compilar e gerar o .jar; o segundo copia apenas o .jar para uma imagem JRE 21 Alpine. A imagem final fica muito menor e sem compilador, reduzindo a superfície de ataque.",
+        "topicos": [
+          "estágio build: maven:3.9-eclipse-temurin-21-alpine",
+          "estágio final: eclipse-temurin:21-jre-alpine",
+          "COPY --from=build leva só o artefato compilado"
+        ],
+        "codigo": "FROM maven:3.9-eclipse-temurin-21-alpine AS build\nWORKDIR /app\nCOPY pom.xml .\nRUN mvn dependency:go-offline -B\nCOPY src ./src\nRUN mvn clean package -DskipTests -B\n\nFROM eclipse-temurin:21-jre-alpine\nWORKDIR /app\nCOPY --from=build /app/target/*.jar app.jar\nEXPOSE 8080\nENTRYPOINT [\"java\", \"-XX:+UseContainerSupport\", \"-jar\", \"app.jar\"]",
+        "linguagem": "dockerfile"
+      },
+      {
+        "titulo": "Segurança e cache de camadas",
+        "texto": "Rodar a JVM com um usuário dedicado (appuser) segue o princípio do menor privilégio. Copiar o pom.xml e rodar dependency:go-offline antes de copiar o src aproveita o cache de camadas do Docker: enquanto as dependências não mudarem, o rebuild é muito mais rápido. O .dockerignore evita enviar target/, .git/ e .env para o daemon.",
+        "topicos": [
+          "adduser -S appuser e USER appuser:spring no estágio final",
+          "pom.xml antes de src/ para reaproveitar o cache do Maven",
+          ".dockerignore exclui build, IDE, Git e segredos locais"
+        ],
+        "codigo": "# Usuário não-root no estágio final\nRUN addgroup -S spring && adduser -S appuser -G spring\nUSER appuser:spring\n\n# .dockerignore: fora do build context\ntarget/\n.idea/\n.vscode/\n*.iml\n.git/\n.gitignore\n.env\nREADME.md",
+        "linguagem": "dockerfile"
+      },
+      {
+        "titulo": "docker-compose.yml: banco + API",
+        "texto": "No Compose, cada serviço ganha um nome DNS interno: dentro do container da API o banco está em postgres:5432, nunca localhost. O volume nomeado pgdata preserva os dados mesmo quando o container é recriado, e a rede bridge notas-network conecta API e banco.",
+        "topicos": [
+          "postgres:16-alpine com volume pgdata",
+          "DB_URL usa postgres:5432 (nome do serviço como host)",
+          "portas 5432 e 8080 publicadas no host"
+        ],
+        "codigo": "services:\n  postgres:\n    image: postgres:16-alpine\n    environment:\n      POSTGRES_DB: ${POSTGRES_DB:-notas_db}\n      POSTGRES_USER: ${POSTGRES_USER:-postgres}\n      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}\n    ports:\n      - \"5432:5432\"\n    volumes:\n      - pgdata:/var/lib/postgresql/data\n    networks:\n      - notas-network\n\n  api:\n    build: .\n    environment:\n      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-notas_db}\n      DB_USER: ${POSTGRES_USER:-postgres}\n      DB_PASSWORD: ${POSTGRES_PASSWORD:-postgres}\n    ports:\n      - \"8080:8080\"\n    networks:\n      - notas-network\n\nvolumes:\n  pgdata:\n\nnetworks:\n  notas-network:\n    driver: bridge",
+        "linguagem": "yaml"
+      },
+      {
+        "titulo": "Healthcheck e ordem de inicialização",
+        "texto": "O healthcheck com pg_isready faz o PostgreSQL se declarar saudável só quando aceita conexões. Com depends_on e condition: service_healthy, o Spring Boot e o Flyway não tentam conectar antes da hora — a causa mais comum de falha na primeira subida.",
+        "topicos": [
+          "test: pg_isready -U postgres dentro do container do banco",
+          "interval, timeout e retries controlam a espera",
+          "condition: service_healthy bloqueia a API até o banco responder"
+        ],
+        "codigo": "services:\n  postgres:\n    image: postgres:16-alpine\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U postgres\"]\n      interval: 5s\n      timeout: 5s\n      retries: 5\n\n  api:\n    depends_on:\n      postgres:\n        condition: service_healthy",
+        "linguagem": "yaml"
+      },
+      {
+        "titulo": "Segredos fora do repositório",
+        "texto": "Senhas reais nunca vão para o Git: o .env fica fora do versionamento (e do build context) e o .env.example documenta as variáveis esperadas. O mesmo compose roda em qualquer ambiente trocando apenas o .env.",
+        "topicos": [
+          ".env.example é versionado e serve de documentação",
+          ".env real fica no .gitignore e no .dockerignore",
+          "valores padrão no compose cobrem o desenvolvimento local"
+        ],
+        "codigo": "# .env.example (versionado)\nPOSTGRES_DB=notas_db\nPOSTGRES_USER=postgres\nPOSTGRES_PASSWORD=troque-esta-senha-em-producao\n\n# .env (não versionado)\nPOSTGRES_PASSWORD=senha-real-do-ambiente",
+        "linguagem": "bash"
+      },
+      {
+        "titulo": "Simulador e fixação",
+        "texto": "O material interativo traz quatro abas: visão geral e arquitetura, código guiado dos quatro arquivos (Dockerfile, .dockerignore, docker-compose.yml e .env.example), um simulador de docker compose up --build mostrando rede, banco e API na ordem real, e um checklist com quiz salvos no navegador.",
+        "topicos": [
+          "rode o simulador e acompanhe: rede, volume, postgres healthy, build da API, Flyway e API running",
+          "marque o checklist de Dockerfile, Compose e validação",
+          "responda ao quiz sobre multi-stage, DNS interno, healthcheck e cache de camadas"
+        ],
+        "codigo": "",
+        "linguagem": "",
+        "links": [
+          {
+            "titulo": "Semana 3",
+            "url": "/rs/apoio/semana-3-docker-multi-stage.html"
+          },
+          {
+            "titulo": "Voltar à semana 2: PostgreSQL, Flyway e testes",
+            "url": "/aulas/java-postgresql-flyway-testes"
+          },
+          {
+            "titulo": "Documentação oficial: Dockerfile multi-stage",
+            "url": "https://docs.docker.com/build/building/multi-stage/"
+          },
+          {
+            "titulo": "Documentação oficial: Docker Compose",
+            "url": "https://docs.docker.com/compose/"
           }
         ]
       }

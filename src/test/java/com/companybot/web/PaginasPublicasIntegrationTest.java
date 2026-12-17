@@ -85,6 +85,26 @@ class PaginasPublicasIntegrationTest {
     }
 
     @Test
+    void trilhaDockerApareceNoSegmentoJava() throws Exception {
+        mockMvc.perform(get("/aulas").param("categoria", "Java"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Java: Dockerfile multi-stage e Docker Compose")))
+                .andExpect(content().string(not(containsString("JavaScript: async/await"))));
+
+        mockMvc.perform(get("/aulas/java-docker-multi-stage-compose"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("service_healthy")))
+                .andExpect(content().string(containsString("/rs/apoio/semana-3-docker-multi-stage.html")));
+    }
+
+    @Test
+    void materialInterativoDaSemana3EstaDisponivel() throws Exception {
+        mockMvc.perform(get("/rs/apoio/semana-3-docker-multi-stage.html"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("docker compose up --build")));
+    }
+
+    @Test
     void detalheDaAulaRenderizaConteudo() throws Exception {
         mockMvc.perform(get("/aulas/git-rebase-vs-merge"))
                 .andExpect(status().isOk())
