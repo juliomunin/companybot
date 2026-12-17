@@ -41,8 +41,8 @@ public class ProfileController {
     /** POST /profile -> atualiza dados pessoais (requer login). */
     @PostMapping("/profile")
     public String atualizarPerfil(@RequestParam(value = "desperson", required = false) String desperson,
-                                  @RequestParam(value = "nrddd", required = false) Integer nrddd,
-                                  @RequestParam(value = "nrphone", required = false) Long nrphone,
+                                  @RequestParam(value = "nrddd", required = false) String nrddd,
+                                  @RequestParam(value = "nrphone", required = false) String nrphone,
                                   @RequestParam(value = "dtbirth", required = false)
                                   @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dtbirth,
                                   RedirectAttributes redirect) {
@@ -71,9 +71,15 @@ public class ProfileController {
     public String receberArquivo(@RequestParam("file") MultipartFile arquivo,
                                  RedirectAttributes redirect) {
         try {
-            int inseridos = iptuSpImportService.importar(arquivo);
-            redirect.addFlashAttribute("success",
-                inseridos + " registro(s) importado(s) com sucesso!");
+            var resultado = iptuSpImportService.importar(arquivo);
+            StringBuilder mensagem = new StringBuilder()
+                    .append(resultado.inseridos()).append(" registro(s) importado(s) com sucesso!");
+            if (resultado.ignoradas() > 0) {
+                mensagem.append(' ')
+                        .append(resultado.ignoradas())
+                        .append(" linha(s) ignorada(s) por não ter(em) 11 colunas.");
+            }
+            redirect.addFlashAttribute("success", mensagem.toString());
         } catch (IllegalArgumentException e) {
             redirect.addFlashAttribute("error", e.getMessage());
         } catch (IOException e) {

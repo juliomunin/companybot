@@ -47,6 +47,7 @@ class UsuarioServiceTest {
         assertThat(service.validarSenha("123456")).isTrue();
         assertThat(service.validarSenha("12345")).isFalse();
         assertThat(service.validarSenha("123456789012345678901")).isFalse();
+        assertThat(service.validarSenha("a b c d e f")).isFalse();
         assertThat(service.validarSenha(null)).isFalse();
     }
 
@@ -109,7 +110,7 @@ class UsuarioServiceTest {
         person.setDesperson("João");
         when(personRepository.findById(1L)).thenReturn(Optional.of(person));
 
-        service.atualizarPerfil("joao@example.com", "  ", 11, 988887777L, LocalDate.of(1990, 5, 20));
+        service.atualizarPerfil("joao@example.com", "  ", "11", "988887777", LocalDate.of(1990, 5, 20));
 
         assertThat(person.getDesperson()).isEqualTo("João");
         assertThat(person.getNrddd()).isEqualTo(11);
@@ -125,13 +126,13 @@ class UsuarioServiceTest {
         when(usuarioRepository.findLatestByDeslogin(anyString())).thenReturn(Optional.of(usuario));
         when(personRepository.findById(1L)).thenReturn(Optional.of(new Person()));
 
-        assertThatThrownBy(() -> service.atualizarPerfil("joao@example.com", "João", 0, null, null))
+        assertThatThrownBy(() -> service.atualizarPerfil("joao@example.com", "João", "0", null, null))
                 .hasMessageContaining("DDD");
 
-        assertThatThrownBy(() -> service.atualizarPerfil("joao@example.com", "João", 11, 1234567L, null))
+        assertThatThrownBy(() -> service.atualizarPerfil("joao@example.com", "João", "11", "1234567", null))
                 .hasMessageContaining("8 ou 9 dígitos");
 
-        assertThatThrownBy(() -> service.atualizarPerfil("joao@example.com", "João", 11, null,
+        assertThatThrownBy(() -> service.atualizarPerfil("joao@example.com", "João", "11", null,
                 LocalDate.now().plusDays(1)))
                 .hasMessageContaining("futuro");
     }

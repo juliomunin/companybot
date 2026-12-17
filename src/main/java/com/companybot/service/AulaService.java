@@ -47,7 +47,7 @@ public class AulaService {
                 .filter(aula -> {
                     boolean categoriaOk = alvo.isEmpty()
                             || (aula.categoria() != null
-                            && aula.categoria().toLowerCase(Locale.ROOT).contains(alvo));
+                            && aula.categoria().equalsIgnoreCase(alvo));
                     return categoriaOk && aula.correspondeAoTermo(busca);
                 })
                 .toList();

@@ -15,7 +15,7 @@ public class Usuario {
     @Column(name = "idperson")
     private Long idperson;
 
-    @Column(name = "deslogin")
+    @Column(name = "deslogin", unique = true)
     private String deslogin;
 
     @Column(name = "despassword")

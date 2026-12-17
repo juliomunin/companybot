@@ -25,6 +25,7 @@ public class UsuarioService {
     private final UsuarioRepository usuarioRepository;
     private final PersonRepository personRepository;
     private final PasswordEncoder passwordEncoder;
+    private final Object registroLock = new Object();
 
     public UsuarioService(UsuarioRepository usuarioRepository,
                           PersonRepository personRepository,
@@ -45,8 +46,9 @@ public class UsuarioService {
         if (senha == null) {
             return false;
         }
-        int tamanho = senha.trim().replaceAll("\\s+", "").length();
-        return tamanho >= 6 && tamanho <= 20;
+        String valor = senha.trim();
+        return valor.length() >= 6 && valor.length() <= 20
+                && valor.chars().noneMatch(Character::isWhitespace);
     }
 
     private String normalizarLogin(String deslogin) {
@@ -60,7 +62,11 @@ public class UsuarioService {
         return completo.trim().replaceAll("\\s+", " ");
     }
 
-    /** Equivalente a User::login do PHP (valida hash bcrypt armazenado). */
+    /**
+     * Método legado, mantido apenas para compatibilidade de testes.
+     * A autenticação real é feita por {@link UsuarioDetailsService} via Spring Security.
+     */
+    @Deprecated(forRemoval = true)
     @Transactional(readOnly = true)
     public Optional<Usuario> autenticar(String deslogin, String despassword) {
         Optional<Usuario> usuario = usuarioRepository.findLatestByDeslogin(deslogin);
@@ -105,26 +111,30 @@ public class UsuarioService {
         if (!validarSenha(despassword)) {
             throw new IllegalArgumentException("A senha deve ter, no mínimo, 6 caracteres e, no máximo, 20!");
         }
-        if (usuarioRepository.existsByDesloginIgnoreCase(login)) {
-            throw new IllegalArgumentException("Este e-mail já está cadastrado!");
+        // Serializa o cadastro nesta instância; o índice único em tb_users.deslogin
+        // continua sendo necessário para proteger contra múltiplas instâncias.
+        synchronized (registroLock) {
+            if (usuarioRepository.existsByDesloginIgnoreCase(login)) {
+                throw new IllegalArgumentException("Este e-mail já está cadastrado!");
+            }
+
+            String nomeCompletoFormatado = nomeCompleto(nome, sobrenome);
+
+            Person person = new Person();
+            person.setDesperson(nomeCompletoFormatado);
+            person.setDesemail(login);
+            person.setDesnick(nomeCompletoFormatado);
+            person.setDtregister(LocalDateTime.now());
+            person = personRepository.save(person);
+
+            Usuario usuario = new Usuario();
+            usuario.setIdperson(person.getIdperson());
+            usuario.setDeslogin(login);
+            usuario.setDespassword(passwordEncoder.encode(despassword));
+            usuario.setInadmin(0);
+            usuario.setDtregister(LocalDateTime.now());
+            return usuarioRepository.save(usuario);
         }
-
-        String nomeCompletoFormatado = nomeCompleto(nome, sobrenome);
-
-        Person person = new Person();
-        person.setDesperson(nomeCompletoFormatado);
-        person.setDesemail(login);
-        person.setDesnick(nomeCompletoFormatado);
-        person.setDtregister(LocalDateTime.now());
-        person = personRepository.save(person);
-
-        Usuario usuario = new Usuario();
-        usuario.setIdperson(person.getIdperson());
-        usuario.setDeslogin(login);
-        usuario.setDespassword(passwordEncoder.encode(despassword));
-        usuario.setInadmin(0);
-        usuario.setDtregister(LocalDateTime.now());
-        return usuarioRepository.save(usuario);
     }
 
     /** Troca a senha de um usuário existente (fluxo de redefinição). */
@@ -154,8 +164,8 @@ public class UsuarioService {
 
     /** Atualiza dados do perfil do usuário logado (campos vazios preservam o valor atual). */
     @Transactional
-    public void atualizarPerfil(String deslogin, String desperson, Integer nrddd, Long nrphone, LocalDate dtbirth)
-        throws IllegalArgumentException {
+    public void atualizarPerfil(String deslogin, String desperson, String nrddd, String nrphone,
+                                LocalDate dtbirth) throws IllegalArgumentException {
 
         Optional<Usuario> usuarioOpt = usuarioRepository.findLatestByDeslogin(deslogin);
         if (usuarioOpt.isEmpty()) {
@@ -170,18 +180,21 @@ public class UsuarioService {
         if (desperson != null && !desperson.isBlank()) {
             person.setDesperson(desperson.trim());
         }
-        if (nrddd != null && (nrddd < 1 || nrddd > 99)) {
-            throw new IllegalArgumentException("DDD deve ser um número entre 1 e 99!");
+        if (nrddd != null && !nrddd.isBlank()) {
+            if (!nrddd.matches("\\d{2}")) {
+                throw new IllegalArgumentException("DDD deve ter exatamente 2 dígitos!");
+            }
+            int ddd = Integer.parseInt(nrddd);
+            if (ddd < 1 || ddd > 99) {
+                throw new IllegalArgumentException("DDD deve ser um número entre 1 e 99!");
+            }
+            person.setNrddd(ddd);
         }
-        if (nrddd != null) {
-            person.setNrddd(nrddd);
-        }
-        if (nrphone != null) {
-            int digitos = String.valueOf(nrphone).length();
-            if (digitos < 8 || digitos > 9) {
+        if (nrphone != null && !nrphone.isBlank()) {
+            if (!nrphone.matches("\\d{8,9}")) {
                 throw new IllegalArgumentException("Telefone deve ter 8 ou 9 dígitos!");
             }
-            person.setNrphone(nrphone);
+            person.setNrphone(Long.parseLong(nrphone));
         }
         if (dtbirth != null && dtbirth.isAfter(LocalDate.now())) {
             throw new IllegalArgumentException("Data de nascimento não pode ser no futuro!");

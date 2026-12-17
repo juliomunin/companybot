@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{fragments/argon :: head}"></head>
 <body>
     <nav th:replace="~{fragments/argon :: sidebar}"></nav>
@@ -79,7 +80,7 @@
                                     <h3 class="mb-0">Meus Dados</h3>
                                 </div>
                                 <div class="col-4 text-right">
-                                    <a th:href="@{/upload}" class="btn btn-sm btn-primary">Importar Arquivo</a>
+                                    <a th:href="@{/upload}" class="btn btn-sm btn-primary" sec:authorize="hasRole('ADMIN')">Importar Arquivo</a>
                                 </div>
                             </div>
                         </div>

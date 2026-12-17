@@ -26,6 +26,10 @@ public class IptuSpImportService {
 
     private static final int TAMANHO_LOTE = 500;
 
+    /** Resultado da importação, incluindo linhas descartadas por estarem incompletas. */
+    public record ResultadoImportacao(int inseridos, int ignoradas) {
+    }
+
     private final JdbcTemplate jdbcTemplate;
 
     public IptuSpImportService(JdbcTemplate jdbcTemplate) {
@@ -33,13 +37,14 @@ public class IptuSpImportService {
     }
 
     @Transactional
-    public int importar(MultipartFile arquivo) throws IOException {
+    public ResultadoImportacao importar(MultipartFile arquivo) throws IOException {
         if (arquivo == null || arquivo.isEmpty()) {
             throw new IllegalArgumentException("Nenhum arquivo enviado!");
         }
 
         List<Object[]> lote = new ArrayList<>(TAMANHO_LOTE);
         int inseridos = 0;
+        int ignoradas = 0;
         boolean primeiraLinha = true;
 
         try (BufferedReader leitor = new BufferedReader(
@@ -57,6 +62,7 @@ public class IptuSpImportService {
 
                 String[] csv = parseCsvLine(linha);
                 if (csv.length < 11) {
+                    ignoradas++;
                     continue;
                 }
 
@@ -85,7 +91,7 @@ public class IptuSpImportService {
             inseridos += executarLote(lote);
         }
 
-        return inseridos;
+        return new ResultadoImportacao(inseridos, ignoradas);
     }
 
     private int executarLote(List<Object[]> lote) {

@@ -43,7 +43,8 @@ public class AuthController {
             model.addAttribute("success", "Conta criada com sucesso! Efetue o login.");
         }
         if (recuperado != null) {
-            model.addAttribute("success", "Enviamos as instruções para o seu e-mail.");
+            model.addAttribute("success", "Se o e-mail estiver cadastrado, as instruções foram enviadas. "
+                    + "Caso não receba em alguns minutos, tente novamente.");
         }
         if (redefinido != null) {
             model.addAttribute("success", "Senha alterada com sucesso! Entre com a nova senha.");
@@ -61,7 +62,7 @@ public class AuthController {
     /** POST /registrar -> cria Person + Usuario (equivalente ao antigo "registrar"). */
     @PostMapping("/registrar")
     public String registrar(@RequestParam("nome") String nome,
-                            @RequestParam(value = "sobnome", required = false) String sobrenome,
+                            @RequestParam(value = "sobrenome", required = false) String sobrenome,
                             @RequestParam("deslogin") String deslogin,
                             @RequestParam("despassword") String despassword,
                             RedirectAttributes redirect) {

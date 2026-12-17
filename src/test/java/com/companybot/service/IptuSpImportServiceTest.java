@@ -43,9 +43,10 @@ class IptuSpImportServiceTest {
                 + "\n"
                 + "123;456;7;8;9;\"Empreendimento; Y\";bloco;unidade;parcela;2026;IPTU\n";
 
-        int inseridos = service.importar(csv(conteudo));
+        var resultado = service.importar(csv(conteudo));
 
-        assertThat(inseridos).isEqualTo(2);
+        assertThat(resultado.inseridos()).isEqualTo(2);
+        assertThat(resultado.ignoradas()).isEqualTo(1);
 
         ArgumentCaptor<List<Object[]>> captor = ArgumentCaptor.forClass(List.class);
         verify(jdbcTemplate).batchUpdate(anyString(), captor.capture());
@@ -66,9 +67,10 @@ class IptuSpImportServiceTest {
             conteudo.append(i).append(";1;2;3;4;5;6;7;8;9;10\n");
         }
 
-        int inseridos = service.importar(csv(conteudo.toString()));
+        var resultado = service.importar(csv(conteudo.toString()));
 
-        assertThat(inseridos).isEqualTo(501);
+        assertThat(resultado.inseridos()).isEqualTo(501);
+        assertThat(resultado.ignoradas()).isZero();
         verify(jdbcTemplate, times(2)).batchUpdate(anyString(), anyList());
     }
 

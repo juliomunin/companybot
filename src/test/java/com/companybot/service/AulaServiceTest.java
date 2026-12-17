@@ -59,6 +59,18 @@ class AulaServiceTest {
     }
 
     @Test
+    void filtroPorCategoriaNaoConfundeJavaComJavaScript() {
+        AulaService service = new AulaService(repositorio(
+                aula("java", "Records", "Java", false, LocalDate.of(2026, 1, 1)),
+                aula("javascript", "Async", "JavaScript", false, LocalDate.of(2026, 1, 2))
+        ));
+
+        assertThat(service.listar("java", null))
+                .extracting(Aula::slug)
+                .containsExactly("java");
+    }
+
+    @Test
     void porSlugIgnoraCaixaEEspacosEVazioRetornaEmpty() {
         AulaService service = new AulaService(repositorio(
                 aula("git-merge", "Merge", "Git", false, LocalDate.of(2026, 1, 1))

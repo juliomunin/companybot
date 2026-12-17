@@ -8,6 +8,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -68,5 +69,18 @@ class PasswordResetServiceTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> service.gerarToken(null))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void tokenEhInvalidadoQuandoSenhaMuda() {
+        String[] hashAtual = {"hash-antigo"};
+        PasswordResetService service = new PasswordResetService(PROPRIEDADES, SITE, AGORA,
+                email -> Optional.of(hashAtual[0]));
+
+        String token = service.gerarToken("joao@example.com");
+        assertThat(service.validarToken(token)).contains("joao@example.com");
+
+        hashAtual[0] = "hash-novo";
+        assertThat(service.validarToken(token)).isEmpty();
     }
 }

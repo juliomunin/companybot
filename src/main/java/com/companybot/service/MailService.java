@@ -47,8 +47,11 @@ public class MailService {
 
         return enviar(mailProperties.to(), "Pedido de Contato cliente: " + nome, corpo, true, mail -> {
             mail.setFrom(mailProperties.from(), "Email Automatico - Nao Responder");
-            if (mailProperties.replyTo() != null && !mailProperties.replyTo().isBlank()) {
-                mail.setReplyTo(mailProperties.replyTo());
+            String replyTo = (email != null && !email.isBlank())
+                    ? email
+                    : mailProperties.replyTo();
+            if (replyTo != null && !replyTo.isBlank()) {
+                mail.setReplyTo(replyTo);
             }
         });
     }

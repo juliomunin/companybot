@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:fragment="head">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
@@ -40,13 +41,17 @@
                         <a class="nav-link" th:href="@{/contato}"><i class="ni ni-email-83 text-orange"></i> Contato</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" th:href="@{/logout}"><i class="ni ni-key-25 text-info"></i> Sair</a>
+                        <form th:action="@{/logout}" method="post">
+                            <button type="submit" class="nav-link btn btn-link">
+                                <i class="ni ni-key-25 text-info"></i> Sair
+                            </button>
+                        </form>
                     </li>
                 </ul>
                 <hr class="my-3">
                 <h6 class="navbar-heading text-muted">Atividades</h6>
                 <ul class="navbar-nav mb-md-3">
-                    <li class="nav-item">
+                    <li class="nav-item" sec:authorize="hasRole('ADMIN')">
                         <a class="nav-link" th:href="@{/upload}"><i class="ni ni-spaceship"></i> Upload IPTU</a>
                     </li>
                 </ul>
@@ -85,10 +90,14 @@
                         <div class="dropdown-header noti-title"><h6 class="text-overflow m-0">Bem-vindo!</h6></div>
                         <a th:href="@{/profile}" class="dropdown-item"><i class="ni ni-single-02"></i><span>Meu perfil</span></a>
                         <a th:href="@{/aulas}" class="dropdown-item"><i class="ni ni-books"></i><span>Aulas e Dicas</span></a>
-                        <a th:href="@{/upload}" class="dropdown-item"><i class="ni ni-cloud-upload-96"></i><span>Upload IPTU</span></a>
+                        <a th:href="@{/upload}" class="dropdown-item" sec:authorize="hasRole('ADMIN')"><i class="ni ni-cloud-upload-96"></i><span>Upload IPTU</span></a>
                         <a th:href="@{/contato}" class="dropdown-item"><i class="ni ni-support-16"></i><span>Suporte</span></a>
                         <div class="dropdown-divider"></div>
-                        <a th:href="@{/logout}" class="dropdown-item"><i class="ni ni-user-run"></i><span>Sair</span></a>
+                        <form th:action="@{/logout}" method="post" sec:authorize="isAuthenticated()">
+                            <button type="submit" class="dropdown-item">
+                                <i class="ni ni-user-run"></i><span>Sair</span>
+                            </button>
+                        </form>
                     </div>
                 </li>
             </ul>
