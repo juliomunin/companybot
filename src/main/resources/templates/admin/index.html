@@ -13,7 +13,7 @@
         <header th:replace="~{fragments/intense :: navbar}"></header>
 
         <!--Swiper-->
-        <section class="section swiper-container swiper-slider swiper-slider-1" data-loop="true" data-autoplay="false" data-simulate-touch="false" data-slide-effect="fade">
+        <section class="section swiper-container swiper-slider swiper-slider-1 home-hero" data-loop="true" data-autoplay="false" data-simulate-touch="false" data-slide-effect="fade">
             <div class="swiper-wrapper text-center text-lg-left">
                 <div class="swiper-slide" th:attr="data-slide-bg=@{/rs/images/slide-1.jpg}">
                     <div class="swiper-slide-caption">
@@ -55,30 +55,30 @@
         <!--About-->
         <section class="section section-lg section-inset-1 position-relative index-1">
             <div class="container offset-negative-1">
-                <div class="row no-gutters">
+                <div class="row no-gutters home-features">
                     <div class="col-sm-6 col-lg-3 wow fadeInUp">
-                        <article class="box-default box-default-3">
+                        <article class="box-default box-default-3 home-feature">
                             <div class="box-default-icon fa-globe"></div>
                             <h4 class="box-default-title">Web <br>Mining</h4>
                             <div class="box-default-text">Web mining é a integração de informações coletadas por técnicas tradicionais com informações coletadas na Web. A mineração na Web pode ser usada para entender o comportamento do cliente, ajudar a quantificar o sucesso de uma campanha de marketing ou gerar dados para estudos comerciais.</div><a class="box-default-link fa-chevron-right" th:href="@{/aulas}" title="Ver aulas sobre Web Mining" aria-label="Ver aulas sobre Web Mining"></a>
                         </article>
                     </div>
                     <div class="col-sm-6 col-lg-3 wow fadeInUp" data-wow-delay=".05s">
-                        <article class="box-default box-default-2">
+                        <article class="box-default box-default-2 home-feature">
                             <div class="box-default-icon fa-lightbulb-o"></div>
                             <h4 class="box-default-title">Ideias <br>Criativas</h4>
                             <div class="box-default-text">Ideias para automação e criação de robôs para pesquisas por assuntos determinados.</div><a class="box-default-link fa-chevron-right" th:href="@{/aulas}" title="Ver aulas e dicas" aria-label="Ver aulas e dicas"></a>
                         </article>
                     </div>
                     <div class="col-sm-6 col-lg-3 wow fadeInUp" data-wow-delay=".1s">
-                        <article class="box-default box-default-1">
+                        <article class="box-default box-default-1 home-feature">
                             <div class="box-default-icon fa-cog"></div>
                             <h4 class="box-default-title">Robotic Process <br>Automation</h4>
                             <div class="box-default-text">RPA, ou Automação de Processos, possibilita a integração de sistemas de forma a trocar informações sem que seja necessária a construção de uma interface entre eles. Ou seja, ele captura qualquer informação, em qualquer site ou aplicação, navegando como se fosse um usuário comum.</div><a class="box-default-link fa-chevron-right" th:href="@{/aulas}" title="Ver aulas sobre RPA" aria-label="Ver aulas sobre RPA"></a>
                         </article>
                     </div>
                     <div class="col-sm-6 col-lg-3 wow fadeInUp" data-wow-delay=".15s">
-                        <article class="box-default">
+                        <article class="box-default home-feature">
                             <div class="box-default-icon fa-briefcase"></div>
                             <h4 class="box-default-title">Innovation Management Professional</h4>
                             <div class="box-default-text">Ou, em outras palavras, o que é um programa focado em geração de inovações?
@@ -136,13 +136,13 @@ Na CompanyBot, entendemos que inovação é uma questão de sobrevivência para 
                 </div>
             </div>
             <div class="container">
-                <div class="row row-30">
+                <div class="row row-30 home-about">
                     <div class="col-md-6 col-lg-4 wow fadeInUp">
-                        <h3>Sobre a Empresa</h3><img th:src="@{/rs/images/image-1-370x217.jpg}" alt="Equipe CompanyBot em ambiente de trabalho" width="370" height="217" loading="lazy"/>
+                        <h3 class="home-heading">Sobre a Empresa</h3><img th:src="@{/rs/images/image-1-370x217.jpg}" alt="Equipe CompanyBot em ambiente de trabalho" width="370" height="217" loading="lazy"/>
                         <p>A CompanyBot nasceu de um sonho de transformar um hobby em trabalho, com o aumento da velocidade de dados e a demanda pela filtragem das informações de cada vez mais crescente, unimos tecnologia de ponta aplicada aos mais diversos tipos de projetos de automação em qualquer escala, trabalhando sempre com técnicas e ferramentas Open Source diminuindo o investimento e aumentando os lucros do cliente final.</p><a class="button button-primary" th:href="@{/contato}">Saiba Mais</a>
                     </div>
                     <div class="col-md-6 col-lg-4 wow fadeInUp" data-wow-delay=".05s">
-                        <h3>Serviços</h3>
+                        <h3 class="home-heading">Serviços</h3>
                         <p>A CompanyBot aplica os conceitos de Lean IT na geração de valor para seus clientes. Perseguimos a missão de gerar valor no processo de automação e TI, provendo serviços superiores e honrando os compromissos assumidos.</p>
                         <ul class="list-marked-1">
                             <li><a th:href="@{/aulas(busca='RPA')}">RPA (Robotic Process Automation)</a></li>
@@ -195,10 +195,10 @@ Na CompanyBot, entendemos que inovação é uma questão de sobrevivência para 
         </section>
         <a class="section section-banner" th:href="@{/contato}" aria-label="Fale com a equipe"></a>
         <!--Contacts-->
-        <section class="section section-lg bg-gray-700">
+        <section class="section section-lg bg-gray-700 home-contacts">
             <div class="container">
-                <div class="row row-30">
-                    <div class="col-lg-4 wow fadeInRight" data-wow-delay=".05s">
+                <div class="row row-30 justify-content-center">
+                    <div class="col-md-6 col-lg-4 wow fadeInRight" data-wow-delay=".05s">
                         <article class="info-classic align-items-center">
                             <div class="unit unit-spacing-md align-items-center flex-column flex-md-row text-center text-md-left">
                                 <div class="unit-left"><div class="info-classic-icon fa-envelope"></div></div>
@@ -206,9 +206,7 @@ Na CompanyBot, entendemos que inovação é uma questão de sobrevivência para 
                             </div>
                         </article>
                     </div>
-                </div>
-                <div class="row row-30">
-                    <div class="col-lg-4 wow fadeInRight" data-wow-delay=".1s">
+                    <div class="col-md-6 col-lg-4 wow fadeInRight" data-wow-delay=".1s">
                         <article class="info-classic align-items-center info-classic-2">
                             <div class="unit unit-spacing-md align-items-center flex-column flex-md-row text-center text-md-left">
                                 <div class="unit-left"><div class="info-classic-icon fa-phone"></div></div>

@@ -492,3 +492,97 @@ select:focus-visible {
         margin-left: 0;
     }
 }
+
+/* ============================================================
+   Página inicial: hierarquia, contraste e espaçamento.
+   Namespaced em .home-* para não afetar admin/login.
+   ============================================================ */
+
+/* Hero: título legível sobre a imagem de fundo. */
+.home-hero .swiper-slide-caption h1 {
+    max-width: 24ch;
+    line-height: 1.15;
+    text-shadow: 0 2px 20px rgba(0, 0, 0, .45);
+}
+
+/* Cards de destaque: mantém o azul da marca, mas escurecido o
+   suficiente para o texto branco atingir contraste AA (~4.5:1).
+   O azul original (#62bfe6) ficava em ~2:1. */
+.home-feature {
+    background: #2c7798;
+}
+
+.home-feature.box-default-1 {
+    background: #2a7494;
+}
+
+.home-feature.box-default-2 {
+    background: #2c7798;
+}
+
+.home-feature.box-default-3 {
+    background: #2e7a9c;
+}
+
+.home-feature .box-default-title {
+    line-height: 1.25;
+}
+
+.home-feature .box-default-text {
+    line-height: 1.7;
+}
+
+/* Seção institucional: títulos com marcador e conteúdo mais respirável. */
+.home-about h3.home-heading {
+    position: relative;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+}
+
+.home-about h3.home-heading::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 44px;
+    height: 3px;
+    background: var(--cb-primary);
+}
+
+.home-about > [class*="col-"] > img {
+    max-width: 100%;
+    height: auto;
+    margin-bottom: 16px;
+}
+
+.home-about p {
+    line-height: 1.75;
+}
+
+.home-about .button {
+    margin-top: 18px;
+}
+
+.home-about .list-marked-1 a {
+    color: #20607f;
+}
+
+.home-about .list-marked-1 a:hover {
+    color: var(--cb-primary-dark);
+    text-decoration: underline;
+}
+
+/* Contatos: os dois blocos lado a lado ocupam a largura da seção. */
+.home-contacts .info-classic {
+    height: 100%;
+}
+
+@media (max-width: 767.98px) {
+    .home-hero .swiper-slide-caption h1 {
+        max-width: none;
+    }
+
+    .home-about h3.home-heading {
+        margin-top: 10px;
+    }
+}
