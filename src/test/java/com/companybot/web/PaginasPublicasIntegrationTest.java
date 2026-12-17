@@ -9,6 +9,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
@@ -40,6 +41,26 @@ class PaginasPublicasIntegrationTest {
         mockMvc.perform(get("/aulas").param("busca", "rebase"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("git-rebase-vs-merge")));
+    }
+
+    @Test
+    void trilhaJavaRESTApareceNoSegmentoJava() throws Exception {
+        mockMvc.perform(get("/aulas").param("categoria", "Java"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Java: base de uma API REST em camadas")))
+                .andExpect(content().string(not(containsString("JavaScript: async/await"))));
+
+        mockMvc.perform(get("/aulas/java-api-rest-em-camadas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("ProblemDetail")))
+                .andExpect(content().string(containsString("/rs/apoio/semana-1-rest-java.html")));
+    }
+
+    @Test
+    void materialInterativoDaAulaJavaEstaDisponivel() throws Exception {
+        mockMvc.perform(get("/rs/apoio/semana-1-rest-java.html"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Simulador de API REST")));
     }
 
     @Test

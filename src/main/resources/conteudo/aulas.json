@@ -354,5 +354,113 @@
         "linguagem": ""
       }
     ]
+  },
+  {
+    "slug": "java-api-rest-em-camadas",
+    "titulo": "Java: base de uma API REST em camadas",
+    "resumo": "Da primeira semana da trilha Java: DTOs imutáveis com record, controller enxuto, service com transações, repository JPA e erros padronizados com ProblemDetail (RFC 7807).",
+    "categoria": "Java",
+    "nivel": "Iniciante",
+    "icone": "fa-coffee",
+    "duracaoMinutos": 45,
+    "data": "2026-12-17",
+    "destaque": false,
+    "tags": ["java", "spring boot", "rest", "api", "problemdetail"],
+    "secoes": [
+      {
+        "titulo": "O projeto integrador da trilha",
+        "texto": "Em vez de exemplos descartáveis, a trilha de 8 semanas constrói um Serviço de Notas e Resumos Inteligentes. A semana 1 entrega a base REST: entrada validada, domínio isolado da camada HTTP e erros previsíveis. Nas semanas seguintes entram banco com Flyway, Docker, Spring AI, RAG e observabilidade. A ideia é blindar a fundação antes de adicionar complexidade.",
+        "topicos": [
+          "semana 1: API REST, DTOs, validação e erros",
+          "semana 2: PostgreSQL, Flyway e testes",
+          "semana 3-4: Dockerfile e Docker Compose",
+          "semana 5-8: Spring AI, RAG e observabilidade"
+        ],
+        "codigo": "",
+        "linguagem": ""
+      },
+      {
+        "titulo": "As cinco camadas e suas fronteiras",
+        "texto": "A separação em camadas permite trocar H2 por PostgreSQL sem mudar o controller, evoluir o banco sem alterar o JSON público e testar regras de negócio sem subir um servidor web. Cada pacote tem uma única responsabilidade.",
+        "topicos": [
+          "dto/: contratos de entrada e saída, protegendo contra over-posting",
+          "controller/: verbos HTTP, @Valid e status semânticos (201, 204)",
+          "service/: regras de negócio e limites transacionais",
+          "model/ e repository/: entidade JPA e acesso a dados com UUID",
+          "exception/: @RestControllerAdvice com ProblemDetail (RFC 7807)"
+        ],
+        "codigo": "",
+        "linguagem": ""
+      },
+      {
+        "titulo": "Contrato de entrada: record + Bean Validation",
+        "texto": "Um record do Java 21 elimina setters e congela os dados que chegam do JSON. As anotações @NotBlank e @Size rejeitam payloads inválidos na borda da API, antes de qualquer regra de negócio. O DTO de saída é outro record, desacoplado da entidade, para que campos internos não vazem para o cliente.",
+        "topicos": [
+          "record é imutável por padrão",
+          "@Valid no controller dispara as constraints",
+          "DTO de saída separado da entidade JPA"
+        ],
+        "codigo": "public record CriarNotaRequest(\n    @NotBlank(message = \"O título é obrigatório\")\n    @Size(max = 120, message = \"O título deve ter no máximo 120 caracteres\")\n    String titulo,\n\n    @NotBlank(message = \"O conteúdo é obrigatório\")\n    String conteudo\n) {}\n\npublic record NotaResponse(\n    UUID id,\n    String titulo,\n    String conteudo,\n    Instant criadaEm\n) {}",
+        "linguagem": "java"
+      },
+      {
+        "titulo": "Service: regras e transações",
+        "texto": "O service concentra a higienização dos dados, as transações e a conversão de entidade para DTO. Leituras usam @Transactional(readOnly = true); escritas usam @Transactional. Se o recurso não existir, ele lança uma exceção de domínio em vez de retornar null.",
+        "topicos": [
+          "injeção via construtor facilita testes com mocks",
+          "@Transactional(readOnly = true) otimiza consultas",
+          "exceção semântica permite mapear 404 no advice"
+        ],
+        "codigo": "@Service\npublic class NotaService {\n    private final NotaRepository repository;\n\n    public NotaService(NotaRepository repository) {\n        this.repository = repository;\n    }\n\n    @Transactional\n    public NotaResponse criar(CriarNotaRequest request) {\n        var nota = new Nota(request.titulo().trim(), request.conteudo().trim());\n        return toResponse(repository.save(nota));\n    }\n\n    @Transactional(readOnly = true)\n    public NotaResponse buscarPorId(UUID id) {\n        return repository.findById(id)\n            .map(this::toResponse)\n            .orElseThrow(() -> new RecursoNaoEncontradoException(\"Nota não encontrada: \" + id));\n    }\n}",
+        "linguagem": "java"
+      },
+      {
+        "titulo": "Controller enxuto e status HTTP corretos",
+        "texto": "A fronteira HTTP traduz requisições em chamadas ao service. POST devolve 201 Created, GET devolve 200 com a lista ou o recurso, e DELETE devolve 204 No Content. Não existe regra de negócio no controller.",
+        "topicos": [
+          "@RestController + @RequestMapping(\"/api/notas\")",
+          "@Valid @RequestBody antes de delegar ao service",
+          "ResponseEntity.status(HttpStatus.CREATED) no POST"
+        ],
+        "codigo": "@RestController\n@RequestMapping(\"/api/notas\")\npublic class NotaController {\n    private final NotaService service;\n\n    public NotaController(NotaService service) {\n        this.service = service;\n    }\n\n    @PostMapping\n    public ResponseEntity<NotaResponse> criar(@Valid @RequestBody CriarNotaRequest request) {\n        return ResponseEntity.status(HttpStatus.CREATED).body(service.criar(request));\n    }\n\n    @GetMapping\n    public List<NotaResponse> listar() {\n        return service.listar();\n    }\n\n    @DeleteMapping(\"/{id}\")\n    @ResponseStatus(HttpStatus.NO_CONTENT)\n    public void deletar(@PathVariable UUID id) {\n        service.deletar(id);\n    }\n}",
+        "linguagem": "java"
+      },
+      {
+        "titulo": "Erros padronizados com ProblemDetail",
+        "texto": "RFC 7807 define um formato único para erros HTTP: title, status, detail e instance. Com @RestControllerAdvice, falhas de validação viram 400 e recursos ausentes viram 404, sem try/catch espalhado e sem stacktrace exposto.",
+        "topicos": [
+          "ProblemDetail.forStatusAndDetail(...)",
+          "MethodArgumentNotValidException → 400 com os campos",
+          "RecursoNaoEncontradoException → 404"
+        ],
+        "codigo": "@RestControllerAdvice\npublic class GlobalExceptionHandler {\n    @ExceptionHandler(RecursoNaoEncontradoException.class)\n    public ProblemDetail handleNotFound(RecursoNaoEncontradoException ex) {\n        var problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());\n        problem.setTitle(\"Recurso não encontrado\");\n        return problem;\n    }\n\n    @ExceptionHandler(MethodArgumentNotValidException.class)\n    public ProblemDetail handleValidation(MethodArgumentNotValidException ex) {\n        var detalhes = ex.getBindingResult().getFieldErrors().stream()\n            .map(err -> err.getField() + \": \" + err.getDefaultMessage())\n            .collect(Collectors.joining(\"; \"));\n        var problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, detalhes);\n        problem.setTitle(\"Erro de validação\");\n        return problem;\n    }\n}",
+        "linguagem": "java"
+      },
+      {
+        "titulo": "Simulador e fixação",
+        "texto": "O material interativo original traz quatro abas: visão geral e arquitetura, código guiado comentado, um simulador de API REST em memória (POST, GET_ALL, GET_ID e DELETE) e um checklist com quiz salvos no navegador. Ele está disponível dentro do site para você testar as regras de validação e os erros 404 antes de escrever seu próprio código.",
+        "topicos": [
+          "simule POST /api/notas com título vazio e veja o 400",
+          "tente GET por um UUID inexistente e veja o 404",
+          "marque o checklist e responda ao quiz para fixar"
+        ],
+        "codigo": "",
+        "linguagem": "",
+        "links": [
+          {
+            "titulo": "Abrir simulador, código guiado, checklist e quiz",
+            "url": "/rs/apoio/semana-1-rest-java.html"
+          },
+          {
+            "titulo": "Documentação oficial: ProblemDetail (RFC 7807)",
+            "url": "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-rest-exceptions.html"
+          },
+          {
+            "titulo": "Documentação oficial: Bean Validation",
+            "url": "https://beanvalidation.org/2.0/spec/"
+          }
+        ]
+      }
+    ]
   }
 ]

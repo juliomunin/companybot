@@ -1,0 +1,1629 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Semana 1 — Base REST com Java 21 + Spring Boot | CompanyBot</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            /* Paleta Institucional CompanyBot: Azul Marinho Corporativo, Ciano Tecnológico & Laranja Destaque */
+            brand: {
+              950: '#0f1c36',
+              900: '#162749',
+              800: '#1e3664',
+              700: '#274680',
+              600: '#0284c7',
+              500: '#00a8e8',
+              400: '#38bdf8',
+              100: '#e0f2fe',
+              50:  '#f0f9ff',
+            },
+            accent: {
+              600: '#ea580c',
+              500: '#f97316',
+              400: '#fb923c',
+              100: '#ffedd5',
+              50:  '#fff7ed',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Estilização customizada para barra de rolagem e destaque de sintaxe Java */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Terminal/Editor mantém fundo escuro de alto contraste para leitura confortável de código */
+    .code-area::-webkit-scrollbar-track {
+      background: #0f1c36;
+    }
+    .code-area::-webkit-scrollbar-thumb {
+      background: #274680;
+    }
+
+    .code-kw { color: #c084fc; font-weight: 500; }
+    .code-ann { color: #fbbf24; }
+    .code-type { color: #38bdf8; }
+    .code-str { color: #86efac; }
+    .code-num { color: #fb923c; }
+    .code-com { color: #94a3b8; font-style: italic; }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(0, 168, 232, 0.45); }
+      50% { box-shadow: 0 0 0 8px rgba(0, 168, 232, 0); }
+    }
+    .node-active {
+      animation: pulseGlow 1.1s ease-in-out;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col selection:bg-brand-500/20 selection:text-brand-900">
+
+  <!-- Barra Superior Institucional CompanyBot -->
+  <header class="sticky top-0 z-30 bg-brand-950 text-white border-b border-brand-800 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-accent-500 flex items-center justify-center font-mono font-extrabold text-white text-sm shadow-md">
+          CB
+        </div>
+        <div>
+          <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-1.5 text-xs text-slate-300">
+            <span class="font-semibold text-white">CompanyBot Academy</span>
+            <span class="text-slate-500">/</span>
+            <span class="hover:text-white transition-colors">Trilha Java + Spring + Docker + IA</span>
+            <span class="text-slate-500">/</span>
+            <span class="text-brand-400 font-semibold">Semana 1</span>
+          </nav>
+          <p class="text-xs text-slate-400 hidden sm:block">Módulo 01 de 08 • Fundação Backend & Arquitetura Limpa</p>
+        </div>
+      </div>
+
+      <!-- Indicador de Progresso Geral em Tempo Real -->
+      <div class="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end bg-brand-900/90 px-3.5 py-2 rounded-xl border border-brand-800">
+        <div class="flex flex-col">
+          <div class="flex items-center justify-between gap-4 text-xs mb-1">
+            <span class="text-slate-300 font-medium">Progresso da Semana 1</span>
+            <span id="progress-percent" class="font-mono font-bold text-brand-400">0%</span>
+          </div>
+          <div class="w-36 sm:w-44 h-2 bg-brand-950 rounded-full overflow-hidden">
+            <div id="progress-bar" class="h-full bg-gradient-to-r from-brand-500 to-accent-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+        <span id="progress-badge" class="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-brand-950 text-slate-200 border border-brand-800">
+          0/10 etapas
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero / Cabeçalho do Módulo -->
+  <section class="border-b border-slate-200 bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+        <div class="max-w-3xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-50 border border-brand-500/30 text-brand-600 text-xs font-semibold mb-4">
+            <span class="w-2 h-2 rounded-full bg-accent-500 animate-pulse"></span>
+            Projeto Integrador: Serviço de Notas Inteligentes (Base)
+          </div>
+          <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-brand-950 leading-tight">
+            Semana 1 — Base REST com <span class="text-accent-600">Java 21</span> + <span class="text-brand-600">Spring Boot</span>
+          </h1>
+          <p class="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
+            Construa uma API REST limpa, tipada e validada separando contratos imutáveis (<code class="font-mono text-xs bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded text-brand-800">record</code>), regras de negócio (<code class="font-mono text-xs bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded text-brand-800">Service</code>), persistência (<code class="font-mono text-xs bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded text-brand-800">Repository</code>) e tratamento padronizado de erros via RFC 7807 (<code class="font-mono text-xs bg-accent-50 border border-accent-500/30 px-1.5 py-0.5 rounded text-accent-600">ProblemDetail</code>).
+          </p>
+        </div>
+
+        <!-- Badges da Stack -->
+        <div class="grid grid-cols-2 sm:flex lg:grid lg:grid-cols-2 gap-2.5 shrink-0">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <span class="text-[11px] uppercase tracking-wider text-slate-500 block">Linguagem</span>
+            <span class="text-sm font-bold text-accent-600">Java 21</span>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <span class="text-[11px] uppercase tracking-wider text-slate-500 block">Framework</span>
+            <span class="text-sm font-bold text-brand-600">Spring Boot</span>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <span class="text-[11px] uppercase tracking-wider text-slate-500 block">Arquitetura</span>
+            <span class="text-sm font-bold text-brand-900">REST API</span>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <span class="text-[11px] uppercase tracking-wider text-slate-500 block">Erros HTTP</span>
+            <span class="text-sm font-bold text-slate-700">RFC 7807</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navegação por Abas -->
+      <div class="mt-8 flex flex-wrap gap-2 border-b border-slate-200" role="tablist">
+        <button
+          id="tab-btn-visao"
+          onclick="switchTab('visao')"
+          role="tab"
+          aria-selected="true"
+          class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-sm font-semibold transition-all bg-slate-50 text-brand-600 border border-b-0 border-slate-200 -mb-px"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+          0. Visão Geral & Arquitetura
+        </button>
+
+        <button
+          id="tab-btn-codigo"
+          onclick="switchTab('codigo')"
+          role="tab"
+          aria-selected="false"
+          class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-sm font-semibold transition-all text-slate-500 hover:text-brand-900 hover:bg-slate-100/70 border border-transparent"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+          1. Código Guiado
+        </button>
+
+        <button
+          id="tab-btn-simulador"
+          onclick="switchTab('simulador')"
+          role="tab"
+          aria-selected="false"
+          class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-sm font-semibold transition-all text-slate-500 hover:text-brand-900 hover:bg-slate-100/70 border border-transparent"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          2. Simulador de API REST
+          <span class="text-[10px] px-1.5 py-0.5 rounded bg-accent-500/15 text-accent-600 border border-accent-500/30 font-bold">Ao vivo</span>
+        </button>
+
+        <button
+          id="tab-btn-pratica"
+          onclick="switchTab('pratica')"
+          role="tab"
+          aria-selected="false"
+          class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-sm font-semibold transition-all text-slate-500 hover:text-brand-900 hover:bg-slate-100/70 border border-transparent"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          3. Checklist & Quiz de Fixação
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Conteúdo Principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+    <!-- ========================================================= -->
+    <!-- ABA 0: VISÃO GERAL, OBJETIVO & ESCOLHAS DE ARQUITETURA    -->
+    <!-- ========================================================= -->
+    <div id="tab-visao" class="tab-panel space-y-8">
+
+      <!-- Bloco 1: Nosso Objetivo & O que estamos construindo -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+          <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-accent-50 text-accent-600 border border-accent-500/30 text-xs font-mono font-semibold">
+            PROPÓSITO DO MÓDULO
+          </div>
+          <h2 class="text-xl sm:text-2xl font-bold text-brand-950">
+            O que estamos construindo e qual o nosso objetivo?
+          </h2>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Ao longo desta trilha de 8 semanas, não vamos criar exemplos descartáveis ("Hello World"). Estamos construindo, passo a passo, um <strong class="text-brand-950">Serviço de Notas e Resumos Inteligentes</strong> real — uma aplicação backend que nasce como uma API REST sólida na <strong>Semana 1</strong>, ganha banco relacional e migrations na <strong>Semana 2</strong>, é empacotada em containers na <strong>Semana 3–4</strong> e passa a resumir e buscar notas por significado usando modelos de linguagem (LLMs) e busca vetorial (RAG) na <strong>Semana 5–6</strong>.
+          </p>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            O objetivo desta primeira semana é <strong class="text-brand-600">blindar a fundação</strong>: garantir que a entrada de dados seja validada, que o domínio não vaze para a camada HTTP e que qualquer falha seja comunicada de forma previsível antes de introduzirmos a complexidade de rede, containers e chamadas assíncronas para IA.
+          </p>
+
+          <!-- Linha do tempo de evolução do projeto -->
+          <div class="pt-3 border-t border-slate-200">
+            <span class="text-xs font-mono uppercase tracking-wider text-slate-500 block mb-3">Evolução do Projeto na Trilha:</span>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+              <div class="p-3 rounded-xl bg-brand-50 border border-brand-500/40">
+                <span class="font-mono font-bold text-brand-600 block">Sem. 1 (Atual)</span>
+                <span class="text-brand-950 font-medium mt-0.5 block">API REST, DTOs, Validação & Erros</span>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <span class="font-mono font-bold text-slate-500 block">Sem. 2</span>
+                <span class="text-slate-600 mt-0.5 block">PostgreSQL, Flyway & Testes</span>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <span class="font-mono font-bold text-slate-500 block">Sem. 3–4</span>
+                <span class="text-slate-600 mt-0.5 block">Dockerfile & Docker Compose</span>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <span class="font-mono font-bold text-slate-500 block">Sem. 5–8</span>
+                <span class="text-slate-600 mt-0.5 block">Spring AI, RAG & Observabilidade</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Coluna Direita: Por que construímos desta forma? -->
+        <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col justify-between space-y-5">
+          <div class="space-y-3">
+            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-brand-50 text-brand-600 border border-brand-500/30 text-xs font-mono font-semibold">
+              DECISÃO ARQUITETURAL
+            </div>
+            <h3 class="text-lg sm:text-xl font-bold text-brand-950">
+              Por que escolhemos a Arquitetura em Camadas Desacoplada?
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Quando integramos IA em sistemas corporativos, o maior erro é misturar lógica HTTP, regras de negócio e chamadas a APIs externas no mesmo lugar. Ao separar responsabilidades desde o dia 1:
+            </p>
+            <ul class="space-y-2.5 text-xs sm:text-sm text-slate-600">
+              <li class="flex items-start gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-brand-500/15 text-brand-600 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">1</span>
+                <span><strong class="text-brand-950">Troca segura de persistência:</strong> hoje rodamos com H2 em memória; na Semana 2 plugamos PostgreSQL sem alterar uma linha do <code class="text-brand-700 font-mono text-xs bg-slate-100 px-1 rounded">NotaController</code>.</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-brand-500/15 text-brand-600 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">2</span>
+                <span><strong class="text-brand-950">Evolução sem quebrar clientes:</strong> como usamos DTOs (<code class="text-brand-700 font-mono text-xs bg-slate-100 px-1 rounded">NotaResponse</code>), quando adicionarmos colunas de <em>embeddings</em> vetoriais na entidade <code class="text-brand-700 font-mono text-xs bg-slate-100 px-1 rounded">Nota</code>, a API JSON continua limpa.</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-brand-500/15 text-brand-600 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">3</span>
+                <span><strong class="text-brand-950">Testabilidade isolada:</strong> regras de negócio ficam no <code class="text-brand-700 font-mono text-xs bg-slate-100 px-1 rounded">NotaService</code>, permitindo testes unitários rápidos sem subir servidor web.</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <span class="text-xs text-slate-500">Pronto para inspecionar as classes?</span>
+            <button
+              onclick="switchTab('codigo')"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-accent-500 hover:bg-accent-600 text-white font-bold text-xs transition shadow-sm"
+            >
+              Explorar Código Guiado
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bloco 2: Anatomia das 5 Camadas e Por que cada uma existe -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-brand-950">Anatomia das Camadas: O que cada pacote faz e por quê</h3>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">Entenda o papel exato de cada bloco antes de mergulhar na implementação.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-brand-50 text-brand-600 border border-brand-500/30 font-semibold">dto/</span>
+            <h4 class="text-sm font-bold text-brand-950">Contratos (Records)</h4>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Define o que entra e o que sai via JSON. Protege o banco contra <em>Over-Posting</em> (clientes enviando campos internos como <code class="text-brand-800 bg-white px-1 rounded border border-slate-200">id</code> ou <code class="text-brand-800 bg-white px-1 rounded border border-slate-200">criadaEm</code>).
+            </p>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-500/30 font-semibold">controller/</span>
+            <h4 class="text-sm font-bold text-brand-950">Fronteira HTTP</h4>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Traduz verbos HTTP (<code class="text-brand-800 bg-white px-1 rounded border border-slate-200">POST</code>, <code class="text-brand-800 bg-white px-1 rounded border border-slate-200">GET</code>, <code class="text-brand-800 bg-white px-1 rounded border border-slate-200">DELETE</code>), dispara <code class="text-brand-800 bg-white px-1 rounded border border-slate-200">@Valid</code> e devolve status semânticos (<code class="text-brand-800 bg-white px-1 rounded border border-slate-200">201</code>, <code class="text-brand-800 bg-white px-1 rounded border border-slate-200">204</code>). Zero regra de negócio aqui.
+            </p>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-accent-50 text-accent-600 border border-accent-500/30 font-semibold">service/</span>
+            <h4 class="text-sm font-bold text-brand-950">Coração do Domínio</h4>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Orquestra transações (<code class="text-brand-800 bg-white px-1 rounded border border-slate-200">@Transactional</code>), sanitiza textos, valida existência e futuramente coordenará as chamadas aos modelos de IA.
+            </p>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-500/30 font-semibold">model/ & repository/</span>
+            <h4 class="text-sm font-bold text-brand-950">Persistência JPA</h4>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Mapeia a entidade <code class="text-brand-800 bg-white px-1 rounded border border-slate-200">Nota</code> e abstrai consultas SQL via Spring Data JPA usando <code class="text-brand-800 bg-white px-1 rounded border border-slate-200">UUID</code> para evitar enumeração sequencial de IDs.
+            </p>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-rose-50 text-rose-600 border border-rose-500/30 font-semibold">exception/</span>
+            <h4 class="text-sm font-bold text-brand-950">Erros RFC 7807</h4>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Captura falhas de validação e recursos ausentes em um único <code class="text-brand-800 bg-white px-1 rounded border border-slate-200">@RestControllerAdvice</code>, evitando <em>stacktraces</em> expostos e respostas inconsistentes.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bloco 3: Por que estas escolhas tecnológicas? -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-2">
+          <span class="text-xs font-mono font-bold text-accent-600">ESCOLHA #1 • RUNTIME</span>
+          <h4 class="text-base font-bold text-brand-950">Por que Java 21 (LTS)?</h4>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            Além de ser uma versão LTS moderna com <code class="text-brand-700 font-mono text-xs bg-slate-100 px-1 rounded">record</code> e <em>pattern matching</em>, o Java 21 traz <strong>Virtual Threads</strong> nativas — fundamentais nas semanas seguintes quando nossa API aguardar respostas de I/O de bancos vetoriais e LLMs sem bloquear threads do servidor.
+          </p>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-2">
+          <span class="text-xs font-mono font-bold text-brand-600">ESCOLHA #2 • IDENTIFICADORES</span>
+          <h4 class="text-base font-bold text-brand-950">Por que UUID em vez de Long?</h4>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            IDs sequenciais (<code class="text-slate-700 font-mono text-xs bg-slate-100 px-1 rounded">/api/notas/1, 2, 3</code>) expõem o volume de dados do sistema e facilitam ataques de enumeração. O <code class="text-brand-700 font-mono text-xs bg-slate-100 px-1 rounded">UUID</code> garante unicidade distribuída e segurança desde a primeira versão.
+          </p>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-2">
+          <span class="text-xs font-mono font-bold text-brand-800">ESCOLHA #3 • CONTRATO DE ERRO</span>
+          <h4 class="text-base font-bold text-brand-950">Por que ProblemDetail (RFC 7807)?</h4>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            Em vez de inventar formatos proprietários de erro em cada endpoint, adotamos o padrão aberto da internet suportado nativamente pelo Spring, tornando o consumo previsível para frontends, testes e agentes de IA.
+          </p>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- ABA 1: ARQUITETURA & CÓDIGO GUIADO                        -->
+    <!-- ========================================================= -->
+    <div id="tab-codigo" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Árvore de Arquivos do Projeto -->
+        <aside class="lg:col-span-4 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-200">
+            <span class="text-xs font-mono uppercase tracking-wider text-slate-500 font-semibold">src/main/java/com/exemplo/notas</span>
+            <span class="text-[11px] px-2 py-0.5 rounded bg-brand-50 text-brand-700 border border-brand-500/20 font-mono font-semibold">8 arquivos</span>
+          </div>
+          <div id="file-tree" class="space-y-1 font-mono text-xs">
+            <!-- Renderizado via JS -->
+          </div>
+        </aside>
+
+        <!-- Visualizador de Código + Explicação Contextual -->
+        <div class="lg:col-span-8 space-y-4">
+          <div class="bg-brand-950 border border-brand-800 rounded-2xl overflow-hidden shadow-md">
+            <div class="bg-brand-900 px-4 py-3 border-b border-brand-800 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span id="active-file-badge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-brand-500/20 text-brand-400 border border-brand-400/30">
+                  DTO / Record
+                </span>
+                <span id="active-file-path" class="font-mono text-xs sm:text-sm text-white font-semibold">
+                  dto/CriarNotaRequest.java
+                </span>
+              </div>
+              <button
+                id="copy-code-btn"
+                onclick="copyCurrentCode()"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-800 hover:bg-brand-700 text-xs font-medium text-white border border-brand-700 transition-all active:scale-95"
+              >
+                <svg class="w-3.5 h-3.5 text-brand-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                <span id="copy-btn-text">Copiar código</span>
+              </button>
+            </div>
+            <div class="p-4 sm:p-5 overflow-x-auto bg-[#0b1528] code-area">
+              <pre><code id="code-display" class="font-mono text-xs sm:text-[13px] leading-relaxed text-slate-100"></code></pre>
+            </div>
+          </div>
+
+          <!-- Nota Arquitetural do Arquivo Selecionado -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex items-start gap-4">
+            <div class="w-10 h-10 rounded-xl bg-brand-50 border border-brand-500/30 flex items-center justify-center text-brand-600 shrink-0 mt-0.5">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <div>
+              <h3 id="note-title" class="text-sm font-bold text-brand-950">Por que usar record nos DTOs?</h3>
+              <p id="note-body" class="mt-1 text-xs sm:text-sm text-slate-600 leading-relaxed"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- ABA 2: SIMULADOR INTERATIVO DE API REST                   -->
+    <!-- ========================================================= -->
+    <div id="tab-simulador" class="tab-panel hidden space-y-6">
+      <!-- Diagrama de Fluxo das Camadas em Tempo Real -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-brand-950">Fluxo da Requisição nas Camadas Spring</h2>
+            <p class="text-xs text-slate-500">Envie uma requisição abaixo para visualizar qual caminho ela percorre na aplicação.</p>
+          </div>
+          <span id="flow-status-label" class="text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 border border-slate-200">
+            Aguardando requisição...
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2.5 items-center">
+          <div id="node-client" class="flow-node bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center transition-all duration-300">
+            <span class="text-[10px] font-mono text-slate-500 block">HTTP</span>
+            <span class="text-xs font-bold text-brand-950">Cliente</span>
+          </div>
+          <div id="node-controller" class="flow-node bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center transition-all duration-300">
+            <span class="text-[10px] font-mono text-brand-600 block">@RestController</span>
+            <span class="text-xs font-bold text-brand-950">NotaController</span>
+          </div>
+          <div id="node-validation" class="flow-node bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center transition-all duration-300">
+            <span class="text-[10px] font-mono text-accent-600 block">@Valid</span>
+            <span class="text-xs font-bold text-brand-950">Bean Validation</span>
+          </div>
+          <div id="node-service" class="flow-node bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center transition-all duration-300">
+            <span class="text-[10px] font-mono text-emerald-600 block">@Transactional</span>
+            <span class="text-xs font-bold text-brand-950">NotaService</span>
+          </div>
+          <div id="node-repository" class="flow-node bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center transition-all duration-300">
+            <span class="text-[10px] font-mono text-indigo-600 block">Spring Data</span>
+            <span class="text-xs font-bold text-brand-950">NotaRepository</span>
+          </div>
+          <div id="node-database" class="flow-node bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center transition-all duration-300">
+            <span class="text-[10px] font-mono text-brand-700 block">JDBC / JPA</span>
+            <span class="text-xs font-bold text-brand-950">H2 / PostgreSQL</span>
+          </div>
+          <div id="node-exception" class="flow-node bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center transition-all duration-300">
+            <span class="text-[10px] font-mono text-rose-600 block">RFC 7807</span>
+            <span class="text-xs font-bold text-brand-950">ExceptionHandler</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Playground Request / Response -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Painel de Requisição -->
+        <div class="lg:col-span-6 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-brand-950">Construir Requisição</h3>
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="loadPreset('validPost')" class="text-[11px] px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 hover:bg-brand-100 border border-brand-500/30 font-medium transition">
+                Payload Válido (201)
+              </button>
+              <button onclick="loadPreset('invalidPost')" class="text-[11px] px-2.5 py-1 rounded-lg bg-accent-50 text-accent-600 hover:bg-accent-100 border border-accent-500/30 font-medium transition">
+                Título Vazio (400)
+              </button>
+              <button onclick="loadPreset('longTitlePost')" class="text-[11px] px-2.5 py-1 rounded-lg bg-accent-50 text-accent-600 hover:bg-accent-100 border border-accent-500/30 font-medium transition">
+                Título &gt; 120 chars (400)
+              </button>
+              <button onclick="loadPreset('notFoundGet')" class="text-[11px] px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-500/30 font-medium transition">
+                ID Inexistente (404)
+              </button>
+            </div>
+          </div>
+
+          <!-- Seletor de Método + Endpoint -->
+          <div class="flex flex-col sm:flex-row gap-2">
+            <select
+              id="http-method"
+              onchange="onMethodChange()"
+              class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 font-mono text-xs font-bold text-brand-600 focus:outline-none focus:border-brand-500"
+            >
+              <option value="POST">POST</option>
+              <option value="GET_ALL">GET (Listar)</option>
+              <option value="GET_ID">GET /{id}</option>
+              <option value="DELETE">DELETE /{id}</option>
+            </select>
+
+            <div class="flex-1 flex items-center bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-mono text-xs text-slate-600 overflow-x-auto">
+              <span class="text-slate-400 select-none">http://localhost:8080</span>
+              <span id="endpoint-prefix" class="text-brand-950 font-semibold">/api/notas</span>
+              <input
+                id="path-id-input"
+                type="text"
+                placeholder="/{uuid}"
+                class="hidden ml-1 bg-white border border-slate-300 rounded px-2 py-0.5 text-brand-700 w-full focus:outline-none focus:border-brand-500"
+              />
+            </div>
+
+            <button
+              onclick="sendSimulatedRequest()"
+              class="px-5 py-2.5 rounded-xl bg-accent-500 hover:bg-accent-600 text-white font-bold text-xs shadow-sm transition active:scale-95 shrink-0"
+            >
+              Enviar
+            </button>
+          </div>
+
+          <!-- Corpo JSON (para POST) -->
+          <div id="request-body-container" class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label for="request-body" class="text-xs font-semibold text-slate-600">Request Body (<code class="font-mono text-brand-600">CriarNotaRequest</code>)</label>
+              <span class="text-[11px] font-mono text-slate-400">application/json</span>
+            </div>
+            <textarea
+              id="request-body"
+              rows="6"
+              class="w-full bg-brand-950 border border-brand-800 rounded-xl p-3 font-mono text-xs text-slate-100 focus:outline-none focus:border-brand-500 leading-relaxed"
+            >{
+  "titulo": "Estudar Virtual Threads no Java 21",
+  "conteudo": "Testar Executors.newVirtualThreadPerTaskExecutor() nas chamadas de IA."
+}</textarea>
+          </div>
+
+          <!-- Banco em Memória (Notas Salvas) -->
+          <div class="pt-2 border-t border-slate-200">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-brand-950">Banco em Memória (<code class="font-mono text-brand-600">tabela: notas</code>)</span>
+              <span id="db-count" class="text-[11px] font-mono text-slate-500">2 registros</span>
+            </div>
+            <div id="in-memory-db-list" class="space-y-2 max-h-48 overflow-y-auto pr-1">
+              <!-- Populado via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Painel de Resposta -->
+        <div class="lg:col-span-6 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-brand-950">Resposta da API</h3>
+              <div class="flex items-center gap-2">
+                <button
+                  id="use-returned-id-btn"
+                  onclick="useLastCreatedId()"
+                  class="hidden text-[11px] px-2.5 py-1 rounded-lg bg-brand-50 text-brand-600 hover:bg-brand-100 border border-brand-500/30 transition font-mono font-semibold"
+                >
+                  Usar ID retornado
+                </button>
+                <span id="response-time" class="text-[11px] font-mono text-slate-500">-- ms</span>
+                <span id="response-status" class="px-2.5 py-1 rounded-lg font-mono text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                  Status: --
+                </span>
+              </div>
+            </div>
+
+            <div class="bg-[#0b1528] border border-brand-800 rounded-xl p-4 min-h-[260px] max-h-[380px] overflow-auto code-area">
+              <pre id="response-output" class="font-mono text-xs text-slate-200 leading-relaxed whitespace-pre-wrap">// Clique em "Enviar" para testar a API simulada em Java 21 + Spring Boot.</pre>
+            </div>
+          </div>
+
+          <div id="response-explanation" class="bg-brand-50/70 border border-brand-500/20 rounded-xl p-3.5 text-xs text-slate-700 leading-relaxed">
+            O simulador executa exatamente as regras de validação (<code class="text-accent-600 font-semibold">@NotBlank</code>, <code class="text-accent-600 font-semibold">@Size(max = 120)</code>) e exceções (<code class="text-rose-600 font-semibold">RecursoNaoEncontradoException</code>) definidas na aula.
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- ABA 3: CHECKLIST & QUIZ DE FIXAÇÃO                        -->
+    <!-- ========================================================= -->
+    <div id="tab-pratica" class="tab-panel hidden space-y-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- Checklist Prático da Semana 1 -->
+        <div class="lg:col-span-6 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-brand-950">Checklist Prático — Semana 1</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Seu progresso fica salvo automaticamente neste navegador.</p>
+            </div>
+            <button
+              onclick="resetChecklist()"
+              class="text-xs px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-medium transition"
+            >
+              Resetar
+            </button>
+          </div>
+
+          <div id="checklist-container" class="space-y-5">
+            <!-- Renderizado via JS -->
+          </div>
+        </div>
+
+        <!-- Mini-Quiz de Fixação -->
+        <div class="lg:col-span-6 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-brand-950">Quiz Rápido de Fixação</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Valide seu entendimento sobre Java 21, DTOs, Validation e RFC 7807.</p>
+            </div>
+            <span id="quiz-score-badge" class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-brand-50 text-brand-600 border border-brand-500/30">
+              0/4 acertos
+            </span>
+          </div>
+
+          <div id="quiz-container" class="space-y-5">
+            <!-- Renderizado via JS -->
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Rodapé Institucional CompanyBot -->
+  <footer class="bg-brand-950 text-slate-300 border-t border-brand-800 py-6 mt-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+      <p><span class="text-white font-semibold">CompanyBot Academy</span> • Trilha Integrada: <span class="text-brand-400 font-medium">Java 21 • Spring Boot • Docker • IA Aplicada</span></p>
+      <p>Próximo passo: <span class="text-accent-400 font-medium">Semana 2 — CRUD Completo, Migrations (Flyway) & Testes</span></p>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. DADOS DOS ARQUIVOS JAVA 21 + SPRING BOOT (ABA 1)
+    // =========================================================================
+    const projectFiles = [
+      {
+        id: 'criar-request',
+        folder: 'dto',
+        name: 'CriarNotaRequest.java',
+        badge: 'DTO / Record',
+        noteTitle: 'Contrato de Entrada Imutável com Bean Validation',
+        noteBody: 'Ao utilizar um record Java 21 como DTO de entrada, eliminamos setters e garantimos que os dados cheguem imutáveis ao controller. As anotações @NotBlank e @Size interceptam payloads inválidos antes mesmo de entrarem no NotaService.',
+        code: `package com.exemplo.notas.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+/**
+ * DTO (Data Transfer Object) de entrada para criação de uma nova nota.
+ *
+ * Objetivo:
+ * - Representar de forma imutável (record do Java 21) os dados recebidos no JSON.
+ * - Proteger o domínio impedindo que clientes enviem campos internos (ex.: id, criadaEm).
+ * - Validar regras básicas de formato na borda da API antes de acionar a camada de serviço.
+ */
+public record CriarNotaRequest(
+    // Rejeita null, string vazia "" ou apenas espaços em branco
+    @NotBlank(message = "O título é obrigatório")
+    // Alinha o limite da API com o tamanho da coluna definida no banco de dados
+    @Size(max = 120, message = "O título deve ter no máximo 120 caracteres")
+    String titulo,
+
+    // Garante que nenhuma nota seja criada sem texto principal
+    @NotBlank(message = "O conteúdo é obrigatório")
+    String conteudo
+) {}`
+      },
+      {
+        id: 'nota-response',
+        folder: 'dto',
+        name: 'NotaResponse.java',
+        badge: 'DTO / Record',
+        noteTitle: 'Contrato de Saída Desacoplado da Entidade',
+        noteBody: 'NotaResponse define exatamente quais campos serão serializados em JSON para o cliente. Se futuramente adicionarmos campos internos na entidade Nota (como embeddings vetoriais na Semana 5), a API pública permanece intacta.',
+        code: `package com.exemplo.notas.dto;
+
+import java.time.Instant;
+import java.util.UUID;
+
+/**
+ * DTO de saída devolvido nas respostas HTTP (GET e POST).
+ *
+ * Objetivo:
+ * - Desacoplar o modelo interno de persistência (entidade JPA) do contrato público JSON.
+ * - Permitir evoluir o banco (ex.: adicionar vetores de IA) sem expor dados sensíveis ou internos.
+ */
+public record NotaResponse(
+    UUID id,          // Identificador único universal da nota
+    String titulo,    // Título sanitizado
+    String conteudo,  // Texto completo da nota
+    Instant criadaEm  // Timestamp UTC de criação registrado pelo servidor
+) {}`
+      },
+      {
+        id: 'nota-entity',
+        folder: 'model',
+        name: 'Nota.java',
+        badge: 'Entity JPA',
+        noteTitle: 'Entidade de Domínio e Persistência',
+        noteBody: 'Note o construtor protegido sem argumentos exigido pela especificação JPA e o construtor público que já inicializa criadaEm com Instant.now(), evitando estados inconsistentes na criação da entidade.',
+        code: `package com.exemplo.notas.model;
+
+import jakarta.persistence.*;
+import java.time.Instant;
+import java.util.UUID;
+
+/**
+ * Entidade JPA que representa a tabela "notas" no banco de dados relacional.
+ *
+ * Objetivo:
+ * - Mapear o estado persistente de uma nota e garantir invariantes básicas na construção.
+ * - Utilizar UUID em vez de ID sequencial para maior segurança e escalabilidade distribuída.
+ */
+@Entity
+@Table(name = "notas")
+public class Nota {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID) // Geração automática de UUIDv4
+    private UUID id;
+
+    @Column(nullable = false, length = 120)
+    private String titulo;
+
+    @Column(nullable = false, columnDefinition = "TEXT") // Suporta textos longos sem limite de 255 chars
+    private String conteudo;
+
+    @Column(nullable = false, updatable = false) // Impede alteração acidental da data original
+    private Instant criadaEm;
+
+    // Construtor padrão exigido pelo Hibernate/JPA para instanciar a entidade via reflection
+    protected Nota() {}
+
+    // Construtor de domínio: garante que toda nota nasça válida e com data de criação definida
+    public Nota(String titulo, String conteudo) {
+        this.titulo = titulo;
+        this.conteudo = conteudo;
+        this.criadaEm = Instant.now();
+    }
+
+    public UUID getId() { return id; }
+    public String getTitulo() { return titulo; }
+    public String getConteudo() { return conteudo; }
+    public Instant getCriadaEm() { return criadaEm; }
+}`
+      },
+      {
+        id: 'nota-repository',
+        folder: 'repository',
+        name: 'NotaRepository.java',
+        badge: 'Repository',
+        noteTitle: 'Acesso a Dados com Spring Data JPA',
+        noteBody: 'Estender JpaRepository<Nota, UUID> fornece operações CRUD completas e paginação sem precisar escrever SQL manual nesta etapa inicial.',
+        code: `package com.exemplo.notas.repository;
+
+import com.exemplo.notas.model.Nota;
+import org.springframework.data.jpa.repository.JpaRepository;
+import java.util.UUID;
+
+/**
+ * Camada de acesso a dados (Repository) para a entidade Nota.
+ *
+ * Objetivo:
+ * - Abstrair operações de persistência (save, findById, findAll, deleteById) via Spring Data JPA.
+ * - Isolar detalhes de banco de dados (H2 hoje, PostgreSQL na Semana 2) da regra de negócio.
+ */
+public interface NotaRepository extends JpaRepository<Nota, UUID> {}`
+      },
+      {
+        id: 'nota-service',
+        folder: 'service',
+        name: 'NotaService.java',
+        badge: 'Service',
+        noteTitle: 'Orquestração de Regras e Limites Transacionais',
+        noteBody: 'O NotaService concentra a higienização dos dados (.trim()), abertura de transações (@Transactional e readOnly = true) e a conversão da entidade Nota para NotaResponse.',
+        code: `package com.exemplo.notas.service;
+
+import com.exemplo.notas.dto.CriarNotaRequest;
+import com.exemplo.notas.dto.NotaResponse;
+import com.exemplo.notas.exception.RecursoNaoEncontradoException;
+import com.exemplo.notas.model.Nota;
+import com.exemplo.notas.repository.NotaRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Camada de serviço responsável pelas regras de negócio e controle transacional.
+ *
+ * Objetivo:
+ * - Orquestrar casos de uso (criar, listar, buscar e remover notas) sem depender do protocolo HTTP.
+ * - Converter entidades JPA em DTOs de resposta, mantendo a fronteira arquitetural limpa.
+ */
+@Service
+public class NotaService {
+
+    private final NotaRepository repository;
+
+    // Injeção de dependência via construtor (facilita testes unitários com mocks)
+    public NotaService(NotaRepository repository) {
+        this.repository = repository;
+    }
+
+    // Abre transação de escrita no banco para garantir atomicidade ao salvar
+    @Transactional
+    public NotaResponse criar(CriarNotaRequest request) {
+        var nota = new Nota(request.titulo().trim(), request.conteudo().trim());
+        var salva = repository.save(nota);
+        return toResponse(salva);
+    }
+
+    // readOnly = true otimiza a sessão JPA desativando verificação de alterações (dirty checking)
+    @Transactional(readOnly = true)
+    public List<NotaResponse> listar() {
+        return repository.findAll().stream()
+            .map(this::toResponse)
+            .toList();
+    }
+
+    // Busca por ID ou lança exceção semântica caso o registro não exista
+    @Transactional(readOnly = true)
+    public NotaResponse buscarPorId(UUID id) {
+        var nota = repository.findById(id)
+            .orElseThrow(() -> new RecursoNaoEncontradoException("Nota não encontrada: " + id));
+        return toResponse(nota);
+    }
+
+    // Verifica existência antes de excluir para devolver 404 claro caso o ID seja inválido
+    @Transactional
+    public void deletar(UUID id) {
+        if (!repository.existsById(id)) {
+            throw new RecursoNaoEncontradoException("Nota não encontrada: " + id);
+        }
+        repository.deleteById(id);
+    }
+
+    // Método auxiliar privado para mapear Entidade -> DTO de saída
+    private NotaResponse toResponse(Nota nota) {
+        return new NotaResponse(nota.getId(), nota.getTitulo(), nota.getConteudo(), nota.getCriadaEm());
+    }
+}`
+      },
+      {
+        id: 'nota-controller',
+        folder: 'controller',
+        name: 'NotaController.java',
+        badge: 'REST Controller',
+        noteTitle: 'Camada HTTP Enxuta e Semântica',
+        noteBody: 'O controller apenas recebe requisições HTTP, aciona @Valid no corpo da requisição, delega para o NotaService e retorna os status semânticos adequados (como 201 Created no POST e 204 No Content no DELETE).',
+        code: `package com.exemplo.notas.controller;
+
+import com.exemplo.notas.dto.CriarNotaRequest;
+import com.exemplo.notas.dto.NotaResponse;
+import com.exemplo.notas.service.NotaService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Controlador REST que expõe os endpoints HTTP sob o caminho base "/api/notas".
+ *
+ * Objetivo:
+ * - Traduzir requisições HTTP (JSON, PathVariables) em chamadas para a camada de serviço.
+ * - Acionar validações de entrada (@Valid) e devolver códigos de status HTTP semânticos.
+ */
+@RestController
+@RequestMapping("/api/notas")
+public class NotaController {
+
+    private final NotaService service;
+
+    public NotaController(NotaService service) {
+        this.service = service;
+    }
+
+    // POST /api/notas -> Valida o payload e retorna HTTP 201 (Created) com o recurso criado
+    @PostMapping
+    public ResponseEntity<NotaResponse> criar(@Valid @RequestBody CriarNotaRequest request) {
+        var criada = service.criar(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(criada);
+    }
+
+    // GET /api/notas -> Retorna HTTP 200 (OK) com a lista de notas
+    @GetMapping
+    public List<NotaResponse> listar() {
+        return service.listar();
+    }
+
+    // GET /api/notas/{id} -> Busca uma nota específica pelo UUID na URL
+    @GetMapping("/{id}")
+    public NotaResponse buscarPorId(@PathVariable UUID id) {
+        return service.buscarPorId(id);
+    }
+
+    // DELETE /api/notas/{id} -> Remove a nota e retorna HTTP 204 (No Content) sem corpo
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deletar(@PathVariable UUID id) {
+        service.deletar(id);
+    }
+}`
+      },
+      {
+        id: 'not-found-ex',
+        folder: 'exception',
+        name: 'RecursoNaoEncontradoException.java',
+        badge: 'Exception',
+        noteTitle: 'Exceção Semântica de Domínio',
+        noteBody: 'Criar exceções específicas do domínio permite que o GlobalExceptionHandler traduza falhas de negócio em códigos HTTP precisos (404 Not Found) sem espalhar try/catch pelos controllers.',
+        code: `package com.exemplo.notas.exception;
+
+/**
+ * Exceção de domínio lançada quando um recurso solicitado não existe no banco.
+ *
+ * Objetivo:
+ * - Representar semanticamente uma falha de busca sem acoplar o Service a classes HTTP.
+ * - Permitir que o GlobalExceptionHandler converta essa falha em HTTP 404 Not Found.
+ */
+public class RecursoNaoEncontradoException extends RuntimeException {
+    public RecursoNaoEncontradoException(String mensagem) {
+        super(mensagem);
+    }
+}`
+      },
+      {
+        id: 'global-handler',
+        folder: 'exception',
+        name: 'GlobalExceptionHandler.java',
+        badge: 'Advice / RFC 7807',
+        noteTitle: 'Tratamento Centralizado com ProblemDetail',
+        noteBody: 'Intercepta tanto RecursoNaoEncontradoException (404) quanto MethodArgumentNotValidException (400), devolvendo um JSON padronizado conforme a RFC 7807.',
+        code: `package com.exemplo.notas.exception;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import java.util.stream.Collectors;
+
+/**
+ * Interceptador global de exceções da API REST.
+ *
+ * Objetivo:
+ * - Centralizar o tratamento de erros em um único ponto, evitando blocos try/catch repetitivos.
+ * - Padronizar todas as respostas de erro no formato ProblemDetail (RFC 7807).
+ */
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    // Traduz falhas de busca (RecursoNaoEncontradoException) para HTTP 404 Not Found
+    @ExceptionHandler(RecursoNaoEncontradoException.class)
+    public ProblemDetail handleNotFound(RecursoNaoEncontradoException ex) {
+        var problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+        problem.setTitle("Recurso não encontrado");
+        return problem;
+    }
+
+    // Traduz falhas do @Valid (Bean Validation) para HTTP 400 Bad Request com lista de campos
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ProblemDetail handleValidation(MethodArgumentNotValidException ex) {
+        var detalhes = ex.getBindingResult().getFieldErrors().stream()
+            .map(err -> err.getField() + ": " + err.getDefaultMessage())
+            .collect(Collectors.joining("; "));
+        var problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, detalhes);
+        problem.setTitle("Erro de validação");
+        return problem;
+    }
+}`
+      }
+    ];
+
+    let currentFileId = 'criar-request';
+
+    // Destaque de sintaxe leve e seguro para código Java (preservando comentários e strings)
+    function highlightJava(code) {
+      const escaped = code
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+
+      return escaped.replace(
+        /(\/\*[\s\S]*?\*\/|\/\/[^\n]*)|(".*?")|(@[A-Za-z0-9_]+)|\b(package|import|public|private|protected|class|interface|record|return|new|var|void|throws|throw)\b|\b(String|UUID|Instant|List|ResponseEntity|HttpStatus|ProblemDetail|Nota|CriarNotaRequest|NotaResponse|NotaRepository|NotaService|RecursoNaoEncontradoException|MethodArgumentNotValidException)\b/g,
+        (match, comment, str, ann, kw, type) => {
+          if (comment) return `<span class="code-com">${comment}</span>`;
+          if (str) return `<span class="code-str">${str}</span>`;
+          if (ann) return `<span class="code-ann">${ann}</span>`;
+          if (kw) return `<span class="code-kw">${kw}</span>`;
+          if (type) return `<span class="code-type">${type}</span>`;
+          return match;
+        }
+      );
+    }
+
+    function renderFileTree() {
+      const treeEl = document.getElementById('file-tree');
+      const folders = ['controller', 'service', 'repository', 'model', 'dto', 'exception'];
+      let html = '';
+
+      folders.forEach(folder => {
+        const filesInFolder = projectFiles.filter(f => f.folder === folder);
+        html += `
+          <div class="pt-1">
+            <div class="flex items-center gap-1.5 px-2 py-1 text-slate-600 font-semibold">
+              <svg class="w-3.5 h-3.5 text-accent-500" fill="currentColor" viewBox="0 0 20 20"><path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z"/></svg>
+              <span>${folder}/</span>
+            </div>
+            <div class="pl-4 space-y-0.5 mt-0.5 border-l border-slate-200 ml-3.5">
+              ${filesInFolder.map(file => {
+                const isActive = file.id === currentFileId;
+                return `
+                  <button
+                    onclick="selectFile('${file.id}')"
+                    class="w-full text-left flex items-center justify-between px-2.5 py-1.5 rounded-lg transition-all ${
+                      isActive
+                        ? 'bg-brand-50 text-brand-700 font-semibold border border-brand-500/40'
+                        : 'text-slate-600 hover:bg-slate-100 hover:text-brand-950 border border-transparent'
+                    }"
+                  >
+                    <span class="truncate">${file.name}</span>
+                    ${isActive ? '<span class="w-1.5 h-1.5 rounded-full bg-brand-500 shrink-0"></span>' : ''}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      });
+
+      treeEl.innerHTML = html;
+    }
+
+    function selectFile(fileId) {
+      currentFileId = fileId;
+      const file = projectFiles.find(f => f.id === fileId);
+      if (!file) return;
+
+      document.getElementById('active-file-badge').textContent = file.badge;
+      document.getElementById('active-file-path').textContent = `${file.folder}/${file.name}`;
+      document.getElementById('code-display').innerHTML = highlightJava(file.code);
+      document.getElementById('note-title').textContent = file.noteTitle;
+      document.getElementById('note-body').textContent = file.noteBody;
+
+      renderFileTree();
+    }
+
+    function copyCurrentCode() {
+      const file = projectFiles.find(f => f.id === currentFileId);
+      if (!file) return;
+
+      const tempTextArea = document.createElement('textarea');
+      tempTextArea.value = file.code;
+      document.body.appendChild(tempTextArea);
+      tempTextArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempTextArea);
+
+      const btnText = document.getElementById('copy-btn-text');
+      const btn = document.getElementById('copy-code-btn');
+      btnText.textContent = 'Copiado!';
+      btn.classList.add('border-brand-400', 'text-brand-400');
+
+      setTimeout(() => {
+        btnText.textContent = 'Copiar código';
+        btn.classList.remove('border-brand-400', 'text-brand-400');
+      }, 1800);
+    }
+
+    // =========================================================================
+    // 2. SIMULADOR DE API REST EM MEMÓRIA (ABA 2)
+    // =========================================================================
+    let simulatedDb = [
+      {
+        id: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
+        titulo: 'Arquitetura Base Spring Boot',
+        conteudo: 'Separar DTOs (records) das entidades JPA e centralizar erros com @RestControllerAdvice.',
+        criadaEm: new Date(Date.now() - 3600000).toISOString()
+      },
+      {
+        id: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
+        titulo: 'Preparação para Docker (Semana 3)',
+        conteudo: 'Manter configurações externas via variáveis de ambiente no application.yml.',
+        criadaEm: new Date(Date.now() - 1800000).toISOString()
+      }
+    ];
+
+    function generateUUID() {
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0;
+        const v = c === 'x' ? r : (r & 0x3 | 0x8);
+        return v.toString(16);
+      });
+    }
+
+    function renderInMemoryDb() {
+      const container = document.getElementById('in-memory-db-list');
+      document.getElementById('db-count').textContent = `${simulatedDb.length} registro(s)`;
+
+      if (simulatedDb.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400 italic py-2">Nenhuma nota armazenada no momento.</p>`;
+        return;
+      }
+
+      container.innerHTML = simulatedDb.map(nota => `
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-xs font-semibold text-brand-950 truncate">${nota.titulo}</p>
+            <p class="text-[11px] font-mono text-brand-600 truncate">${nota.id}</p>
+          </div>
+          <button
+            onclick="useIdInSimulator('${nota.id}')"
+            class="shrink-0 text-[11px] px-2 py-1 rounded-lg bg-white hover:bg-brand-50 text-brand-700 border border-slate-300 font-medium transition"
+            title="Usar este UUID no GET/DELETE"
+          >
+            Usar ID
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function useIdInSimulator(uuid) {
+      document.getElementById('http-method').value = 'GET_ID';
+      onMethodChange();
+      document.getElementById('path-id-input').value = uuid;
+    }
+
+    function onMethodChange() {
+      const method = document.getElementById('http-method').value;
+      const bodyContainer = document.getElementById('request-body-container');
+      const idInput = document.getElementById('path-id-input');
+      const methodSelect = document.getElementById('http-method');
+
+      methodSelect.classList.remove('text-emerald-600', 'text-brand-600', 'text-rose-600');
+
+      if (method === 'POST') {
+        methodSelect.classList.add('text-emerald-600');
+        bodyContainer.classList.remove('hidden');
+        idInput.classList.add('hidden');
+      } else if (method === 'GET_ALL') {
+        methodSelect.classList.add('text-brand-600');
+        bodyContainer.classList.add('hidden');
+        idInput.classList.add('hidden');
+      } else if (method === 'GET_ID') {
+        methodSelect.classList.add('text-brand-600');
+        bodyContainer.classList.add('hidden');
+        idInput.classList.remove('hidden');
+      } else if (method === 'DELETE') {
+        methodSelect.classList.add('text-rose-600');
+        bodyContainer.classList.add('hidden');
+        idInput.classList.remove('hidden');
+      }
+    }
+
+    let lastReturnedId = null;
+
+    function useLastCreatedId() {
+      if (!lastReturnedId) return;
+      useIdInSimulator(lastReturnedId);
+    }
+
+    function loadPreset(type) {
+      if (type === 'validPost') {
+        document.getElementById('http-method').value = 'POST';
+        onMethodChange();
+        document.getElementById('request-body').value = JSON.stringify({
+          titulo: "Integrar Spring AI na Semana 5",
+          conteudo: "Usar ChatClient com saída estruturada mapeada para records Java 21."
+        }, null, 2);
+      } else if (type === 'invalidPost') {
+        document.getElementById('http-method').value = 'POST';
+        onMethodChange();
+        document.getElementById('request-body').value = JSON.stringify({
+          titulo: "   ",
+          conteudo: ""
+        }, null, 2);
+      } else if (type === 'longTitlePost') {
+        document.getElementById('http-method').value = 'POST';
+        onMethodChange();
+        document.getElementById('request-body').value = JSON.stringify({
+          titulo: "A".repeat(135),
+          conteudo: "Testando a restrição @Size(max = 120) no record CriarNotaRequest."
+        }, null, 2);
+      } else if (type === 'notFoundGet') {
+        document.getElementById('http-method').value = 'GET_ID';
+        onMethodChange();
+        document.getElementById('path-id-input').value = '00000000-0000-0000-0000-000000000000';
+      }
+    }
+
+    function animateFlowNodes(nodeIds, isError = false) {
+      const allNodes = ['node-client', 'node-controller', 'node-validation', 'node-service', 'node-repository', 'node-database', 'node-exception'];
+      allNodes.forEach(id => {
+        const el = document.getElementById(id);
+        el.className = 'flow-node bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center transition-all duration-300';
+      });
+
+      nodeIds.forEach((id, index) => {
+        setTimeout(() => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          const isLastError = isError && id === 'node-exception';
+          el.classList.remove('border-slate-200', 'bg-slate-50');
+          if (isLastError) {
+            el.classList.add('border-rose-500', 'bg-rose-50', 'node-active');
+          } else {
+            el.classList.add('border-brand-500', 'bg-brand-50', 'node-active');
+          }
+        }, index * 150);
+      });
+    }
+
+    function sendSimulatedRequest() {
+      const startTime = performance.now();
+      const method = document.getElementById('http-method').value;
+      const statusBadge = document.getElementById('response-status');
+      const outputEl = document.getElementById('response-output');
+      const explanationEl = document.getElementById('response-explanation');
+      const flowLabel = document.getElementById('flow-status-label');
+      const useReturnedBtn = document.getElementById('use-returned-id-btn');
+
+      let statusCode = 200;
+      let statusText = '200 OK';
+      let responseBody = null;
+      let explanation = '';
+      let activeNodes = [];
+      let isError = false;
+      lastReturnedId = null;
+      useReturnedBtn.classList.add('hidden');
+
+      if (method === 'POST') {
+        let parsed;
+        try {
+          parsed = JSON.parse(document.getElementById('request-body').value);
+        } catch (e) {
+          statusCode = 400;
+          statusText = '400 Bad Request';
+          isError = true;
+          activeNodes = ['node-client', 'node-controller', 'node-exception'];
+          responseBody = {
+            type: 'about:blank',
+            title: 'Malformed JSON request',
+            status: 400,
+            detail: 'O corpo enviado não é um JSON válido.',
+            instance: '/api/notas'
+          };
+          explanation = 'O Jackson (desserializador JSON do Spring) rejeitou a sintaxe antes mesmo de instanciar o record CriarNotaRequest.';
+        }
+
+        if (parsed) {
+          const errors = [];
+          const titulo = typeof parsed.titulo === 'string' ? parsed.titulo : '';
+          const conteudo = typeof parsed.conteudo === 'string' ? parsed.conteudo : '';
+
+          if (!titulo.trim()) {
+            errors.push('titulo: O título é obrigatório');
+          } else if (titulo.length > 120) {
+            errors.push('titulo: O título deve ter no máximo 120 caracteres');
+          }
+
+          if (!conteudo.trim()) {
+            errors.push('conteudo: O conteúdo é obrigatório');
+          }
+
+          if (errors.length > 0) {
+            statusCode = 400;
+            statusText = '400 Bad Request';
+            isError = true;
+            activeNodes = ['node-client', 'node-controller', 'node-validation', 'node-exception'];
+            responseBody = {
+              type: 'about:blank',
+              title: 'Erro de validação',
+              status: 400,
+              detail: errors.join('; '),
+              instance: '/api/notas'
+            };
+            explanation = 'A anotação @Valid acionou o Bean Validation no CriarNotaRequest. Como houve violação, o fluxo desviou direto para GlobalExceptionHandler.handleValidation(), poupando o banco de dados.';
+          } else {
+            const novaNota = {
+              id: generateUUID(),
+              titulo: titulo.trim(),
+              conteudo: conteudo.trim(),
+              criadaEm: new Date().toISOString()
+            };
+            simulatedDb.unshift(novaNota);
+            renderInMemoryDb();
+
+            lastReturnedId = novaNota.id;
+            useReturnedBtn.classList.remove('hidden');
+
+            statusCode = 201;
+            statusText = '201 Created';
+            activeNodes = ['node-client', 'node-controller', 'node-validation', 'node-service', 'node-repository', 'node-database'];
+            responseBody = novaNota;
+            explanation = 'Sucesso! Passou por @Valid, entrou na transação de escrita do NotaService, gerou UUID e Instant no construtor da entidade Nota, persistiu no banco e retornou NotaResponse com HTTP 201.';
+          }
+        }
+      } else if (method === 'GET_ALL') {
+        statusCode = 200;
+        statusText = '200 OK';
+        activeNodes = ['node-client', 'node-controller', 'node-service', 'node-repository', 'node-database'];
+        responseBody = simulatedDb;
+        if (simulatedDb.length > 0) {
+          lastReturnedId = simulatedDb[0].id;
+          useReturnedBtn.classList.remove('hidden');
+        }
+        explanation = 'NotaService.listar() executou dentro de @Transactional(readOnly = true), buscando os registros no NotaRepository e mapeando cada entidade para NotaResponse.';
+      } else if (method === 'GET_ID') {
+        const id = document.getElementById('path-id-input').value.trim();
+        const found = simulatedDb.find(n => n.id === id);
+
+        if (!found) {
+          statusCode = 404;
+          statusText = '404 Not Found';
+          isError = true;
+          activeNodes = ['node-client', 'node-controller', 'node-service', 'node-repository', 'node-database', 'node-exception'];
+          responseBody = {
+            type: 'about:blank',
+            title: 'Recurso não encontrado',
+            status: 404,
+            detail: `Nota não encontrada: ${id || '(vazio)'}`,
+            instance: `/api/notas/${id}`
+          };
+          explanation = 'NotaRepository.findById() retornou Optional.empty(). O NotaService lançou RecursoNaoEncontradoException, capturada pelo GlobalExceptionHandler e convertida em ProblemDetail (404).';
+        } else {
+          statusCode = 200;
+          statusText = '200 OK';
+          activeNodes = ['node-client', 'node-controller', 'node-service', 'node-repository', 'node-database'];
+          responseBody = found;
+          explanation = 'Registro localizado via NotaRepository.findById() e convertido para o DTO imutável NotaResponse.';
+        }
+      } else if (method === 'DELETE') {
+        const id = document.getElementById('path-id-input').value.trim();
+        const index = simulatedDb.findIndex(n => n.id === id);
+
+        if (index === -1) {
+          statusCode = 404;
+          statusText = '404 Not Found';
+          isError = true;
+          activeNodes = ['node-client', 'node-controller', 'node-service', 'node-repository', 'node-database', 'node-exception'];
+          responseBody = {
+            type: 'about:blank',
+            title: 'Recurso não encontrado',
+            status: 404,
+            detail: `Nota não encontrada: ${id || '(vazio)'}`,
+            instance: `/api/notas/${id}`
+          };
+          explanation = 'NotaRepository.existsById() retornou false. O NotaService lançou RecursoNaoEncontradoException, convertida em ProblemDetail (404).';
+        } else {
+          simulatedDb.splice(index, 1);
+          renderInMemoryDb();
+          statusCode = 204;
+          statusText = '204 No Content';
+          activeNodes = ['node-client', 'node-controller', 'node-service', 'node-repository', 'node-database'];
+          responseBody = null;
+          explanation = 'Exclusão concluída com sucesso! Endpoints DELETE bem projetados retornam HTTP 204 No Content sem corpo na resposta.';
+        }
+      }
+
+      const elapsed = Math.max(4, Math.round(performance.now() - startTime + 12));
+      document.getElementById('response-time').textContent = `${elapsed} ms`;
+
+      statusBadge.textContent = `Status: ${statusText}`;
+      statusBadge.className = 'px-2.5 py-1 rounded-lg font-mono text-xs font-bold border ';
+      if (statusCode >= 200 && statusCode < 300) {
+        statusBadge.classList.add('bg-emerald-50', 'text-emerald-700', 'border-emerald-500/30');
+        flowLabel.textContent = `Fluxo concluído (${statusText})`;
+        flowLabel.className = 'text-xs font-mono px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-500/30 font-semibold';
+      } else {
+        statusBadge.classList.add('bg-rose-50', 'text-rose-600', 'border-rose-500/30');
+        flowLabel.textContent = `Exceção tratada (${statusText})`;
+        flowLabel.className = 'text-xs font-mono px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-500/30 font-semibold';
+      }
+
+      outputEl.textContent = responseBody === null
+        ? '// 204 No Content (Corpo da resposta vazio)'
+        : JSON.stringify(responseBody, null, 2);
+      explanationEl.textContent = explanation;
+
+      animateFlowNodes(activeNodes, isError);
+    }
+
+    // =========================================================================
+    // 3. CHECKLIST PERSISTENTE & QUIZ DE FIXAÇÃO (ABA 3)
+    // =========================================================================
+    const defaultChecklist = [
+      { id: 'c1', category: 'Configuração', label: 'Confirmar JDK 21 ativo no terminal e na IDE', sub: 'Executar java -version e verificar saída 21.x' },
+      { id: 'c2', category: 'Configuração', label: 'Gerar projeto Spring Boot com Web, Validation e JPA', sub: 'Configurar banco local (H2 para início rápido ou PostgreSQL)' },
+      { id: 'c3', category: 'API & Validação', label: 'Testar POST /api/notas com payload válido (201 Created)', sub: 'Verificar geração automática de UUID e criadaEm' },
+      { id: 'c4', category: 'API & Validação', label: 'Testar POST /api/notas com campo vazio (400 Bad Request)', sub: 'Validar retorno no formato RFC 7807 ProblemDetail' },
+      { id: 'c5', category: 'API & Validação', label: 'Testar GET /api/notas/{id} com ID inexistente (404 Not Found)', sub: 'Garantir captura pelo GlobalExceptionHandler' },
+      { id: 'c6', category: 'Qualidade', label: 'Adicionar endpoint DELETE /api/notas/{id} e um teste unitário/integração', sub: 'Retornar 204 No Content quando removido com sucesso' }
+    ];
+
+    const quizQuestions = [
+      {
+        id: 'q1',
+        question: 'Qual é a principal vantagem de utilizar record (Java 21) para CriarNotaRequest e NotaResponse?',
+        options: [
+          'Permite alterar os atributos da requisição livremente dentro do controller.',
+          'Garante imutabilidade e gera construtor, getters, equals e hashCode sem boilerplate.',
+          'Substitui automaticamente a anotação @Entity do Spring Data JPA.'
+        ],
+        correct: 1,
+        explanation: 'Records são portadores de dados imutáveis por padrão, tornando os contratos da API seguros, concisos e fáceis de serializar.'
+      },
+      {
+        id: 'q2',
+        question: 'O que acontece quando um cliente envia um POST /api/notas com título em branco?',
+        options: [
+          'O NotaService salva a nota com título null e retorna 200 OK.',
+          'O banco de dados lança SQLException e retorna 500 Internal Server Error.',
+          '@Valid aciona @NotBlank, lança MethodArgumentNotValidException e o GlobalExceptionHandler retorna 400 Bad Request com ProblemDetail.'
+        ],
+        correct: 2,
+        explanation: 'A validação acontece na borda da API antes de invocar o serviço, protegendo a regra de negócio e informando claramente o erro ao cliente.'
+      },
+      {
+        id: 'q3',
+        question: 'Qual o benefício prático de anotar métodos de consulta no NotaService com @Transactional(readOnly = true)?',
+        options: [
+          'Otimiza a sessão do Hibernate desativando o dirty checking automático em operações de leitura.',
+          'Impede que outros usuários façam requisições GET ao mesmo tempo.',
+          'Converte automaticamente a resposta para XML.'
+        ],
+        correct: 0,
+        explanation: 'Com readOnly = true, o provedor JPA sabe que nenhuma entidade será modificada naquela transação, economizando memória e CPU.'
+      },
+      {
+        id: 'q4',
+        question: 'Para que serve a classe ProblemDetail introduzida no Spring Framework?',
+        options: [
+          'Para gerar documentação Swagger/OpenAPI automaticamente.',
+          'Para padronizar respostas de erro HTTP seguindo a especificação RFC 7807.',
+          'Para configurar o pool de conexões HikariCP.'
+        ],
+        correct: 1,
+        explanation: 'ProblemDetail estrutura erros HTTP com campos padronizados (title, status, detail, instance), facilitando o tratamento por qualquer cliente.'
+      }
+    ];
+
+    let checkedItems = JSON.parse(localStorage.getItem('semana1_checklist') || '{}');
+    let quizAnswers = JSON.parse(localStorage.getItem('semana1_quiz') || '{}');
+
+    function renderChecklist() {
+      const container = document.getElementById('checklist-container');
+      const categories = ['Configuração', 'API & Validação', 'Qualidade'];
+
+      container.innerHTML = categories.map(cat => {
+        const items = defaultChecklist.filter(i => i.category === cat);
+        return `
+          <div>
+            <h3 class="text-xs font-mono uppercase tracking-wider text-brand-600 font-semibold mb-2.5">${cat}</h3>
+            <div class="space-y-2">
+              ${items.map(item => {
+                const isChecked = !!checkedItems[item.id];
+                return `
+                  <label class="flex items-start gap-3 p-3 rounded-xl border transition-all cursor-pointer ${
+                    isChecked
+                      ? 'bg-brand-50/80 border-brand-500/40 text-slate-500'
+                      : 'bg-slate-50 border-slate-200 hover:border-brand-500/40 text-slate-800'
+                  }">
+                    <input
+                      type="checkbox"
+                      ${isChecked ? 'checked' : ''}
+                      onchange="toggleChecklistItem('${item.id}')"
+                      class="mt-1 w-4 h-4 rounded accent-brand-600 cursor-pointer"
+                    />
+                    <div class="text-xs sm:text-sm">
+                      <span class="font-medium block ${isChecked ? 'line-through text-slate-400' : 'text-brand-950'}">${item.label}</span>
+                      <span class="text-xs text-slate-500 block mt-0.5">${item.sub}</span>
+                    </div>
+                  </label>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleChecklistItem(id) {
+      checkedItems[id] = !checkedItems[id];
+      localStorage.setItem('semana1_checklist', JSON.stringify(checkedItems));
+      renderChecklist();
+      updateGlobalProgress();
+    }
+
+    function resetChecklist() {
+      checkedItems = {};
+      quizAnswers = {};
+      localStorage.removeItem('semana1_checklist');
+      localStorage.removeItem('semana1_quiz');
+      renderChecklist();
+      renderQuiz();
+      updateGlobalProgress();
+    }
+
+    function renderQuiz() {
+      const container = document.getElementById('quiz-container');
+      let correctCount = 0;
+
+      container.innerHTML = quizQuestions.map((q, qIndex) => {
+        const userAnswer = quizAnswers[q.id];
+        const hasAnswered = userAnswer !== undefined;
+        if (hasAnswered && userAnswer === q.correct) correctCount++;
+
+        return `
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+            <p class="text-xs sm:text-sm font-semibold text-brand-950">
+              <span class="text-accent-600 font-mono mr-1">${qIndex + 1}.</span> ${q.question}
+            </p>
+            <div class="space-y-2">
+              ${q.options.map((opt, optIdx) => {
+                let btnStyle = 'bg-white border-slate-200 text-slate-700 hover:border-brand-500/50';
+                if (hasAnswered) {
+                  if (optIdx === q.correct) {
+                    btnStyle = 'bg-emerald-50 border-emerald-500/60 text-emerald-800 font-semibold';
+                  } else if (optIdx === userAnswer) {
+                    btnStyle = 'bg-rose-50 border-rose-500/60 text-rose-700';
+                  } else {
+                    btnStyle = 'bg-white/60 border-slate-200/70 text-slate-400';
+                  }
+                }
+
+                return `
+                  <button
+                    onclick="answerQuiz('${q.id}', ${optIdx})"
+                    class="w-full text-left text-xs p-2.5 rounded-lg border transition-all ${btnStyle}"
+                  >
+                    ${opt}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            ${hasAnswered ? `
+              <div class="text-xs p-2.5 rounded-lg border ${userAnswer === q.correct ? 'bg-emerald-50 border-emerald-500/30 text-emerald-800' : 'bg-accent-50 border-accent-500/30 text-accent-800'}">
+                <strong>${userAnswer === q.correct ? 'Correto!' : 'Quase lá:'}</strong> ${q.explanation}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('quiz-score-badge').textContent = `${correctCount}/${quizQuestions.length} acertos`;
+    }
+
+    function answerQuiz(questionId, optionIndex) {
+      quizAnswers[questionId] = optionIndex;
+      localStorage.setItem('semana1_quiz', JSON.stringify(quizAnswers));
+      renderQuiz();
+      updateGlobalProgress();
+    }
+
+    function updateGlobalProgress() {
+      const checkedCount = defaultChecklist.filter(i => !!checkedItems[i.id]).length;
+      const correctQuizCount = quizQuestions.filter(q => quizAnswers[q.id] === q.correct).length;
+      const totalSteps = defaultChecklist.length + quizQuestions.length; // 6 + 4 = 10
+      const completedSteps = checkedCount + correctQuizCount;
+      const percent = Math.round((completedSteps / totalSteps) * 100);
+
+      document.getElementById('progress-percent').textContent = `${percent}%`;
+      document.getElementById('progress-bar').style.width = `${percent}%`;
+      document.getElementById('progress-badge').textContent = `${completedSteps}/${totalSteps} etapas`;
+    }
+
+    // =========================================================================
+    // 4. CONTROLE DE ABAS & INICIALIZAÇÃO
+    // =========================================================================
+    function switchTab(tabName) {
+      const tabs = ['visao', 'codigo', 'simulador', 'pratica'];
+      tabs.forEach(t => {
+        const panel = document.getElementById(`tab-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        const isSelected = t === tabName;
+
+        if (isSelected) {
+          panel.classList.remove('hidden');
+          btn.setAttribute('aria-selected', 'true');
+          btn.className = 'tab-btn flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-sm font-semibold transition-all bg-slate-50 text-brand-600 border border-b-0 border-slate-200 -mb-px';
+        } else {
+          panel.classList.add('hidden');
+          btn.setAttribute('aria-selected', 'false');
+          btn.className = 'tab-btn flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-sm font-semibold transition-all text-slate-500 hover:text-brand-900 hover:bg-slate-100/70 border border-transparent';
+        }
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      selectFile('criar-request');
+      renderInMemoryDb();
+      renderChecklist();
+      renderQuiz();
+      updateGlobalProgress();
+    });
+  </script>
+</body>
+</html>
