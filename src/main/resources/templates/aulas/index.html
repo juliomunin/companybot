@@ -16,9 +16,10 @@
             <div class="container offset-negative-1">
                 <div class="row no-gutters">
                     <div class="col-md-8 wow fadeInUp">
-                        <div class="bg-gray-700">
-                            <h2 class="text-center text-lg-left heading-2" style="padding: 40px 0 10px 40px;">Aulas e Dicas</h2>
-                            <p style="padding: 0 40px 40px 40px; margin: 0;">
+                        <div class="bg-gray-700 aulas-hero">
+                            <p class="aulas-hero__eyebrow">CompanyBot Academy</p>
+                            <h2 class="aulas-hero__title">Aulas e Dicas</h2>
+                            <p class="aulas-hero__lead">
                                 Conteúdo prático de programação e desenvolvimento de software, escrito pela nossa equipe para
                                 quem programa todos os dias. Do primeiro <span class="text-primary">print()</span> a boas práticas
                                 de produção.
@@ -26,16 +27,16 @@
                         </div>
                     </div>
                     <div class="col-md-4 wow fadeInUp" data-wow-delay=".1s">
-                        <form class="form-inline" th:action="@{/aulas}" method="get" role="search">
+                        <form class="aulas-search" th:action="@{/aulas}" method="get" role="search" aria-label="Buscar aulas">
                             <input type="hidden" name="categoria" th:if="${categoriaAtiva != ''}" th:value="${categoriaAtiva}">
-                            <div class="form-wrap" style="margin-bottom: 0;">
-                                <label class="form-label" for="aula-busca">Buscar aula:</label>
+                            <div class="form-wrap">
+                                <label class="form-label" for="aula-busca">Buscar por tema</label>
                                 <input class="form-input" id="aula-busca" type="search" name="busca"
-                                       th:value="${busca}" maxlength="120" placeholder="Ex.: git, python, logs">
+                                       th:value="${busca}" maxlength="120" placeholder="Ex.: git, java, logs"
+                                       autocomplete="off">
                             </div>
-                            <div class="form-button">
-                                <button class="button button-primary" type="submit">Buscar</button>
-                            </div>
+                            <button class="button button-primary btn-block" type="submit">Buscar aulas</button>
+                            <p class="aulas-search__hint">Use uma palavra-chave e refine pelo filtro de categoria.</p>
                         </form>
                     </div>
                 </div>
@@ -47,18 +48,24 @@
             <div class="container">
                 <div class="row row-30">
                     <div class="col-lg-12">
-                        <ul class="list-inline">
-                            <li class="list-inline-item">
-                                <a class="button" th:classappend="${categoriaAtiva == ''} ? 'button-primary' : 'button-default'"
-                                   th:href="@{/aulas(busca=${busca})}">Todas</a>
-                            </li>
-                            <li class="list-inline-item" th:each="categoria : ${categorias}">
-                                <a class="button"
-                                   th:classappend="${categoriaAtiva.equalsIgnoreCase(categoria)} ? 'button-primary' : 'button-default'"
-                                   th:href="@{/aulas(categoria=${categoria}, busca=${busca})}"
-                                   th:text="${categoria}">Categoria</a>
-                            </li>
-                        </ul>
+                        <nav class="aulas-toolbar" aria-label="Filtros de categoria">
+                            <span class="aulas-toolbar__label">Categoria</span>
+                            <ul class="aulas-filters">
+                                <li class="list-inline-item">
+                                    <a class="button aulas-filter-btn"
+                                       th:classappend="${categoriaAtiva == ''} ? 'button-primary' : 'button-default'"
+                                       th:attr="aria-current=${categoriaAtiva == ''} ? 'page' : null"
+                                       th:href="@{/aulas(busca=${busca})}">Todas</a>
+                                </li>
+                                <li class="list-inline-item" th:each="categoria : ${categorias}">
+                                    <a class="button aulas-filter-btn"
+                                       th:classappend="${categoriaAtiva.equalsIgnoreCase(categoria)} ? 'button-primary' : 'button-default'"
+                                       th:attr="aria-current=${categoriaAtiva.equalsIgnoreCase(categoria)} ? 'page' : null"
+                                       th:href="@{/aulas(categoria=${categoria}, busca=${busca})}"
+                                       th:text="${categoria}">Categoria</a>
+                                </li>
+                            </ul>
+                        </nav>
                     </div>
                 </div>
             </div>
@@ -74,6 +81,7 @@
                             <div class="box-default-icon" th:classappend="${aula.icone} ?: 'fa-code'"></div>
                             <h4 class="box-default-title" th:text="${aula.titulo}">Título da aula</h4>
                             <div class="box-default-text" th:text="${aula.resumo}">Resumo da aula.</div>
+                            <p class="aulas-card__cta">Ler aula <i class="fa fa-chevron-right" aria-hidden="true"></i></p>
                             <a class="box-default-link fa-chevron-right" th:href="@{/aulas/{slug}(slug=${aula.slug})}" th:title="${aula.titulo}" th:aria-label="${aula.titulo}"></a>
                         </article>
                     </div>
@@ -84,7 +92,7 @@
         <!--Todas as aulas-->
         <section class="section section-inset-1">
             <div class="container">
-                <div class="alert alert-danger" th:if="${temFiltro and #lists.isEmpty(aulas)}">
+                <div class="alert alert-danger aulas-empty" th:if="${temFiltro and #lists.isEmpty(aulas)}">
                     Nenhuma aula encontrada para o filtro aplicado.
                     <a th:href="@{/aulas}">Ver todas as aulas</a>.
                 </div>
@@ -93,31 +101,36 @@
                     A área de aulas está sendo preparada. Volte em breve!
                 </div>
 
+                <p class="aulas-result-count" th:if="${!#lists.isEmpty(aulas)}"
+                   th:text="${#lists.size(aulas)} + ' aula(s) encontrada(s)'">Aulas encontradas</p>
+
                 <div class="row row-30 bordered" th:if="${!#lists.isEmpty(aulas)}">
                     <div class="col-md-6 col-lg-4 wow fadeInUp" th:each="aula : ${aulas}">
-                        <article class="box-minimal">
+                        <article class="box-minimal aulas-card">
                             <div class="unit unit-spacing-md flex-column flex-sm-row text-center text-sm-left">
                                 <div class="unit-left"><div class="box-minimal-icon" th:classappend="${aula.icone} ?: 'fa-laptop'"></div></div>
                                 <div class="unit-body">
-                                    <h4 class="box-minimal-title">
-                                        <a th:href="@{/aulas/{slug}(slug=${aula.slug})}" th:text="${aula.titulo}">Título</a>
-                                    </h4>
-                                    <p class="box-minimal-text" th:text="${aula.resumo}">Resumo.</p>
-                                    <p style="margin-bottom: 0;">
-                                        <span class="badge badge-pill" th:text="${aula.categoria}">Categoria</span>
-                                        <span class="badge badge-pill" th:text="${aula.nivel}">Nível</span>
-                                        <span class="badge badge-pill" th:if="${!aula.duracaoFormatada().isEmpty()}"
+                                    <p class="aulas-meta" aria-label="Metadados da aula">
+                                        <span class="aulas-chip" th:text="${aula.categoria}">Categoria</span>
+                                        <span class="aulas-chip aulas-chip--level" th:text="${aula.nivel}">Nível</span>
+                                        <span class="aulas-chip aulas-chip--time" th:if="${!aula.duracaoFormatada().isEmpty()}"
                                               th:text="${aula.duracaoFormatada()}">1h30</span>
                                     </p>
+                                    <h4 class="box-minimal-title aulas-card__title">
+                                        <a th:href="@{/aulas/{slug}(slug=${aula.slug})}" th:text="${aula.titulo}">Título</a>
+                                    </h4>
+                                    <p class="box-minimal-text aulas-card__excerpt" th:text="${aula.resumo}">Resumo.</p>
                                     <ul class="list-marked">
                                         <li th:each="secao, i : ${aula.secoes}" th:if="${i.index < 3}" th:text="${secao.titulo}">Seção</li>
                                     </ul>
-                                    <p style="margin-bottom: 0;">
-                                        <span class="text-primary"><i class="fa fa-calendar-o"></i></span>
-                                        <span th:text="${aula.dataFormatada()}">01/01/2026</span>
-                                        &nbsp;
-                                        <a th:href="@{/aulas/{slug}(slug=${aula.slug})}">Ler mais <i class="fa fa-chevron-right"></i></a>
-                                    </p>
+                                    <div class="aulas-card__footer">
+                                        <span><i class="fa fa-calendar-o text-primary" aria-hidden="true"></i>
+                                            <time th:datetime="${aula.data}" th:text="${aula.dataFormatada()}">01/01/2026</time>
+                                        </span>
+                                        <a class="aulas-link" th:href="@{/aulas/{slug}(slug=${aula.slug})}">
+                                            Ler aula <i class="fa fa-chevron-right" aria-hidden="true"></i>
+                                        </a>
+                                    </div>
                                 </div>
                             </div>
                         </article>

@@ -452,12 +452,125 @@
             "url": "/rs/apoio/semana-1-rest-java.html"
           },
           {
+            "titulo": "Continuação: semana 2 — PostgreSQL, Flyway e testes",
+            "url": "/aulas/java-postgresql-flyway-testes"
+          },
+          {
             "titulo": "Documentação oficial: ProblemDetail (RFC 7807)",
             "url": "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-rest-exceptions.html"
           },
           {
             "titulo": "Documentação oficial: Bean Validation",
             "url": "https://beanvalidation.org/2.0/spec/"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "java-postgresql-flyway-testes",
+    "titulo": "Java: PostgreSQL, Flyway e testes",
+    "resumo": "Continuação da semana 2 da trilha Java: migrations versionadas com Flyway, ddl-auto=validate, configuração 12-Factor e testes unitários com JUnit 5 e Mockito.",
+    "categoria": "Java",
+    "nivel": "Intermediário",
+    "icone": "fa-database",
+    "duracaoMinutos": 50,
+    "data": "2026-12-17",
+    "destaque": false,
+    "tags": ["java", "spring boot", "postgresql", "flyway", "testes"],
+    "secoes": [
+      {
+        "titulo": "Por que abandonar ddl-auto=update",
+        "texto": "Antes de empacotar a aplicação em Docker, o banco precisa evoluir de forma previsível, auditável e reproduzível em qualquer máquina. Com o Flyway, cada mudança vira um script SQL versionado salvo no Git. Com ddl-auto=validate, o Hibernate apenas confere se a entidade Java bate com o schema — quem altera o banco é a migration, não o ORM.",
+        "topicos": [
+          "V1__criar_tabela.sql, V2__adicionar_coluna.sql: nomes com dois underscores",
+          "migrations já executadas são imutáveis; nunca edite uma V1 aplicada",
+          "validate falha rápido se a entidade divergir do schema"
+        ],
+        "codigo": "spring:\n  jpa:\n    hibernate:\n      ddl-auto: validate\n  flyway:\n    enabled: true\n    locations: classpath:db/migration",
+        "linguagem": "yaml"
+      },
+      {
+        "titulo": "V1: criação versionada da tabela notas",
+        "texto": "A primeira migration cria a estrutura inicial de forma idêntica em qualquer ambiente. O id é UUID, o título tem limite de 120 caracteres e o índice por criada_em acelera as listagens ordenadas pela data.",
+        "topicos": [
+          "UUID como chave primária evita ID sequencial previsível",
+          "TIMESTAMP WITH TIME ZONE guarda o instante sem ambiguidade",
+          "o índice DESC atende consultas ordenadas por data"
+        ],
+        "codigo": "-- V1__create_table_notas.sql\nCREATE TABLE notas (\n    id UUID PRIMARY KEY,\n    titulo VARCHAR(120) NOT NULL,\n    conteudo TEXT NOT NULL,\n    criada_em TIMESTAMP WITH TIME ZONE NOT NULL\n);\n\nCREATE INDEX idx_notas_criada_em ON notas (criada_em DESC);",
+        "linguagem": "sql"
+      },
+      {
+        "titulo": "V2: evolução incremental pronta para IA",
+        "texto": "Em vez de recriar o banco, a segunda migration apenas adiciona colunas opcionais. Assim as notas antigas continuam válidas e o caminho fica livre para o resumo gerado por IA na semana 5.",
+        "topicos": [
+          "colunas novas nullable para não quebrar registros existentes",
+          "uma migration por mudança, sempre com versão maior",
+          "o histórico flyway_schema_history registra checksum e sucesso"
+        ],
+        "codigo": "-- V2__add_resumo_ia.sql\nALTER TABLE notas\n    ADD COLUMN resumo_ia TEXT,\n    ADD COLUMN modelo_ia VARCHAR(60);",
+        "linguagem": "sql"
+      },
+      {
+        "titulo": "Configuração 12-Factor",
+        "texto": "URL, usuário e senha saem do código e viram variáveis de ambiente. A mesma imagem roda em dev, homologação e produção mudando apenas o ambiente — exatamente o que o Docker Compose vai precisar na semana 3.",
+        "topicos": [
+          "${DB_URL}, ${DB_USER} e ${DB_PASSWORD} com valores padrão locais",
+          "flyway.enabled=true aponta para classpath:db/migration",
+          "open-in-view=false mantém a fronteira entre HTTP e persistência"
+        ],
+        "codigo": "spring:\n  application:\n    name: notas-inteligentes-api\n  datasource:\n    url: ${DB_URL:jdbc:postgresql://localhost:5432/notas_db}\n    username: ${DB_USER:postgres}\n    password: ${DB_PASSWORD:postgres}\n  jpa:\n    hibernate:\n      ddl-auto: validate\n    open-in-view: false\n  flyway:\n    enabled: true\n    locations: classpath:db/migration",
+        "linguagem": "yaml"
+      },
+      {
+        "titulo": "Testes unitários com JUnit 5 e Mockito",
+        "texto": "O service é testado isoladamente, sem subir contexto Spring nem banco. Com @ExtendWith(MockitoExtension.class), o repositório vira mock e o feedback chega em milissegundos — ideal para proteger regras e exceções durante refatorações.",
+        "topicos": [
+          "@Mock no repository e @InjectMocks no service",
+          "verifique o save e o texto higienizado com AssertJ/JUnit",
+          "cubra também o caminho de RecursoNaoEncontradoException"
+        ],
+        "codigo": "@ExtendWith(MockitoExtension.class)\nclass NotaServiceTest {\n    @Mock\n    private NotaRepository repository;\n\n    @InjectMocks\n    private NotaService service;\n\n    @Test\n    void deveCriarNotaComTextoHigienizado() {\n        var request = new CriarNotaRequest(\"  Flyway  \", \"  Migrations SQL  \");\n        when(repository.save(any(Nota.class)))\n            .thenReturn(new Nota(\"Flyway\", \"Migrations SQL\"));\n\n        var response = service.criar(request);\n\n        assertEquals(\"Flyway\", response.titulo());\n        verify(repository, times(1)).save(any(Nota.class));\n    }\n\n    @Test\n    void deveLancarExcecaoQuandoNotaNaoExistir() {\n        var id = UUID.randomUUID();\n        when(repository.findById(id)).thenReturn(Optional.empty());\n\n        assertThrows(RecursoNaoEncontradoException.class,\n            () -> service.buscarPorId(id));\n    }\n}",
+        "linguagem": "java"
+      },
+      {
+        "titulo": "Dependências Maven",
+        "texto": "Além do driver do PostgreSQL, versões recentes do Spring Boot exigem o módulo específico flyway-database-postgresql. Sem ele, o Flyway não reconhece o dialeto e a aplicação falha na inicialização.",
+        "topicos": [
+          "org.postgresql:postgresql com escopo runtime",
+          "org.flywaydb:flyway-core",
+          "org.flywaydb:flyway-database-postgresql"
+        ],
+        "codigo": "<dependency>\n    <groupId>org.postgresql</groupId>\n    <artifactId>postgresql</artifactId>\n    <scope>runtime</scope>\n</dependency>\n\n<dependency>\n    <groupId>org.flywaydb</groupId>\n    <artifactId>flyway-core</artifactId>\n</dependency>\n<dependency>\n    <groupId>org.flywaydb</groupId>\n    <artifactId>flyway-database-postgresql</artifactId>\n</dependency>",
+        "linguagem": "xml"
+      },
+      {
+        "titulo": "Simulador e fixação",
+        "texto": "O material interativo original traz quatro abas: visão geral, código guiado (SQL, YAML e testes), um simulador que aplica V1 e V2 mostrando a tabela e o flyway_schema_history, e um checklist com quiz salvos no navegador. Use-o para fixar a ordem das migrations antes de escrever as suas.",
+        "topicos": [
+          "aplique V1 e veja a tabela notas ganhar índice",
+          "aplique V2 e confirme que resumo_ia e modelo_ia são nullable",
+          "responda ao quiz sobre validate, checksum e 12-Factor"
+        ],
+        "codigo": "",
+        "linguagem": "",
+        "links": [
+          {
+            "titulo": "Semana 2",
+            "url": "/rs/apoio/semana-2-postgresql-flyway.html"
+          },
+          {
+            "titulo": "Voltar à semana 1: base REST em camadas",
+            "url": "/aulas/java-api-rest-em-camadas"
+          },
+          {
+            "titulo": "Documentação oficial: Flyway",
+            "url": "https://documentation.red-gate.com/flyway"
+          },
+          {
+            "titulo": "Documentação oficial: Mockito",
+            "url": "https://javadoc.io/doc/org.mockito/mockito-core/latest/org/mockito/Mockito.html"
           }
         ]
       }

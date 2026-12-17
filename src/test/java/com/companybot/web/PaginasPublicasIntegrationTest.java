@@ -64,6 +64,27 @@ class PaginasPublicasIntegrationTest {
     }
 
     @Test
+    void continuacaoFlywayApareceNoSegmentoJava() throws Exception {
+        mockMvc.perform(get("/aulas").param("categoria", "Java"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Java: PostgreSQL, Flyway e testes")))
+                .andExpect(content().string(not(containsString("JavaScript: async/await"))));
+
+        mockMvc.perform(get("/aulas/java-postgresql-flyway-testes"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("flyway_schema_history")))
+                .andExpect(content().string(containsString("/rs/apoio/semana-2-postgresql-flyway.html")))
+                .andExpect(content().string(containsString("Semana 2</a>")));
+    }
+
+    @Test
+    void materialInterativoDaContinuacaoEstaDisponivel() throws Exception {
+        mockMvc.perform(get("/rs/apoio/semana-2-postgresql-flyway.html"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Aplicar V1 (CREATE TABLE)")));
+    }
+
+    @Test
     void detalheDaAulaRenderizaConteudo() throws Exception {
         mockMvc.perform(get("/aulas/git-rebase-vs-merge"))
                 .andExpect(status().isOk())
